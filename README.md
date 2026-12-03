@@ -1,10 +1,14 @@
 # 🎙️ VieNeu Studio — Phòng thu Giọng nói AI Tiếng Việt
 
+[![Documentation](https://img.shields.io/badge/Docs-sinhsac.github.io%2Fvieneu--studio-4F46E5?logo=readthedocs&logoColor=white)](https://sinhsac.github.io/vieneu-studio/)
+[![Release](https://img.shields.io/github/v/release/sinhsac/vieneu-studio?color=10B981&label=Release)](https://github.com/sinhsac/vieneu-studio/releases)
 [![Docker Package (CPU & GPU)](https://github.com/sinhsac/vieneu-studio/actions/workflows/docker.yml/badge.svg)](https://github.com/sinhsac/vieneu-studio/actions/workflows/docker.yml)
 [![GHCR Image](https://img.shields.io/badge/GHCR-ghcr.io%2Fsinhsac%2Fvieneu--studio-2496ED?logo=docker&logoColor=white)](https://github.com/sinhsac/vieneu-studio/pkgs/container/vieneu-studio)
 [![FastAPI](https://img.shields.io/badge/Backend-FastAPI-009688?logo=fastapi&logoColor=white)](https://fastapi.tiangolo.com)
 [![React](https://img.shields.io/badge/Frontend-React%2019%20%2B%20Vite-61DAFB?logo=react&logoColor=111)](https://react.dev)
 [![Powered by VieNeu-TTS](https://img.shields.io/badge/Engine-vieneu%20PyPI-indigo?logo=pypi&logoColor=white)](https://github.com/pnnbao97/VieNeu-TTS)
+
+📖 **Tài liệu hướng dẫn đầy đủ**: **[https://sinhsac.github.io/vieneu-studio/](https://sinhsac.github.io/vieneu-studio/)**
 
 **VieNeu Studio** là ứng dụng phòng thu giọng nói AI độc lập (Web Studio + Bàn cắt audio chuẩn Fine-tune + OpenAI-compatible TTS API trong **1 container duy nhất**), sử dụng lõi tổng hợp giọng nói tiếng Việt **[VieNeu-TTS v3](https://github.com/pnnbao97/VieNeu-TTS)** (`48 kHz`, chạy mượt trên CPU/ONNX hoặc tăng tốc GPU CUDA).
 
