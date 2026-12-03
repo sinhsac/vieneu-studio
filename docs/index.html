@@ -318,8 +318,8 @@ cd frontend &amp;&amp; npm install &amp;&amp; npm run dev
 docker compose -f docker-compose.yml -f docker-compose.build.yml up -d --build</code></pre>
 
         <div class="callout">
-          <div class="callout-title">Credits &amp; Core Engine</div>
-          <p>VieNeu Studio is powered by <strong><a href="https://github.com/pnnbao97/VieNeu-TTS" target="_blank" rel="noopener">pnnbao97/VieNeu-TTS</a></strong> by Phạm Nguyễn Ngọc Bảo (Apache-2.0 License). Upgrade the core TTS engine anytime with <code>uv lock --upgrade-package vieneu &amp;&amp; uv sync</code>.</p>
+          <div class="callout-title">Upgrading the VieNeu Engine</div>
+          <p>VieNeu Studio installs the <code>vieneu</code> TTS library cleanly from PyPI as an external dependency. Upgrade to newer VieNeu releases anytime with <code>uv lock --upgrade-package vieneu &amp;&amp; uv sync</code>.</p>
         </div>
       </article>
 

@@ -151,7 +151,7 @@ vieneu-studio/
 
 ---
 
-## 🙏 Ghi công
+## 📄 Giấy phép
 
-- Lõi tổng hợp giọng nói **VieNeu-TTS** được phát triển bởi **Phạm Nguyễn Ngọc Bảo** tại **[pnnbao97/VieNeu-TTS](https://github.com/pnnbao97/VieNeu-TTS)** (Apache-2.0 License).
-- VieNeu Studio phát hành theo giấy phép **Apache-2.0** (xem [LICENSE](LICENSE)).
+Phát hành theo giấy phép **Apache-2.0** (xem [LICENSE](LICENSE)).
+Thư viện tổng hợp giọng nói [`vieneu`](https://pypi.org/project/vieneu/) được cài đặt dưới dạng dependency độc lập qua PyPI.
