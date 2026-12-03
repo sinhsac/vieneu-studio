@@ -1,0 +1,17 @@
+.git/
+.github/
+.venv/
+venv/
+**/__pycache__/
+*.py[cod]
+**/node_modules/
+frontend/dist/
+frontend/.vite/
+frontend/tsconfig.tsbuildinfo
+screenshots/
+finetune_dataset/
+.env
+.env.local
+*.log
+*.tmp
+.DS_Store

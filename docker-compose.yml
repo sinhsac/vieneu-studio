@@ -1,0 +1,60 @@
+services:
+  # ============================================================================
+  # VieNeu Studio (Mặc định — CPU / ONNX Runtime, không cần GPU)
+  #   docker compose up -d
+  #   -> Web Studio:  http://localhost:8765
+  #   -> OpenAI API:  POST http://localhost:8765/v1/audio/speech
+  # ============================================================================
+  vieneu-studio:
+    image: ${VIENEU_STUDIO_IMAGE:-ghcr.io/sinhsac/vieneu-studio:latest}
+    container_name: vieneu-studio
+    restart: unless-stopped
+    ports:
+      - "${VIENEU_STUDIO_PORT:-8765}:8765"
+    environment:
+      - TZ=Asia/Ho_Chi_Minh
+      - VIENEU_STUDIO_PROFILE=${VIENEU_STUDIO_PROFILE:-v3turbo_fp32}
+      - VIENEU_API_KEY=${VIENEU_API_KEY:-}
+      - HF_HOME=/data/hf_cache
+      - VIENEU_HOME=/data/vieneu
+      - VIENEU_FINETUNE_DIR=/data/finetune_dataset
+    volumes:
+      - vieneu_hf_cache:/data/hf_cache
+      - vieneu_studio_data:/data/vieneu
+      - ./finetune_dataset:/data/finetune_dataset
+
+  # ============================================================================
+  # VieNeu Studio GPU (NVIDIA CUDA 12.8 — PyTorch v3 Turbo)
+  #   docker compose --profile gpu up -d vieneu-studio-gpu
+  #   -> Web Studio:  http://localhost:8765
+  #   -> OpenAI API:  POST http://localhost:8765/v1/audio/speech
+  # ============================================================================
+  vieneu-studio-gpu:
+    profiles: ["gpu"]
+    image: ${VIENEU_STUDIO_GPU_IMAGE:-ghcr.io/sinhsac/vieneu-studio:gpu}
+    container_name: vieneu-studio-gpu
+    restart: unless-stopped
+    ports:
+      - "${VIENEU_STUDIO_PORT:-8765}:8765"
+    environment:
+      - TZ=Asia/Ho_Chi_Minh
+      - VIENEU_STUDIO_PROFILE=${VIENEU_STUDIO_PROFILE:-v3turbo_fp32}
+      - VIENEU_API_KEY=${VIENEU_API_KEY:-}
+      - HF_HOME=/data/hf_cache
+      - VIENEU_HOME=/data/vieneu
+      - VIENEU_FINETUNE_DIR=/data/finetune_dataset
+    volumes:
+      - vieneu_hf_cache:/data/hf_cache
+      - vieneu_studio_data:/data/vieneu
+      - ./finetune_dataset:/data/finetune_dataset
+    deploy:
+      resources:
+        reservations:
+          devices:
+            - driver: nvidia
+              count: all
+              capabilities: [gpu]
+
+volumes:
+  vieneu_hf_cache:
+  vieneu_studio_data:

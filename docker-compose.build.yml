@@ -1,0 +1,15 @@
+# Override file to build locally instead of pulling from GHCR:
+#   CPU: docker compose -f docker-compose.yml -f docker-compose.build.yml up -d --build
+#   GPU: docker compose -f docker-compose.yml -f docker-compose.build.yml --profile gpu up -d --build vieneu-studio-gpu
+services:
+  vieneu-studio:
+    build:
+      context: .
+      dockerfile: Dockerfile
+      target: cpu
+
+  vieneu-studio-gpu:
+    build:
+      context: .
+      dockerfile: Dockerfile
+      target: gpu
