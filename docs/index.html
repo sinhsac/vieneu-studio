@@ -1,0 +1,337 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>VieNeu Studio — Vietnamese AI Voice Studio, Pro Audio Slicer &amp; OpenAI TTS API</title>
+  <meta name="description" content="Complete guide for VieNeu Studio: self-hosted Vietnamese AI Voice Studio (48 kHz) powered by VieNeu-TTS v3 with 7 workspaces, Pro Fine-tune Audio Slicer &amp; G2P Transcriber, Audiobook MP3 exporter, SRT Video Dubbing, Voice Lab cloning, and built-in OpenAI-compatible TTS API over CPU/ONNX or CUDA GPU via Docker Compose." />
+  <meta name="author" content="Sac (sinhsac)" />
+  <meta name="robots" content="index, follow, max-image-preview:large" />
+  <meta name="theme-color" content="#4f46e5" />
+  <link rel="canonical" href="https://sinhsac.github.io/vieneu-studio/" />
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%234f46e5'/%3E%3Cpath d='M16 32v0M22 24v16M28 18v28M34 22v20M40 16v32M46 25v14M52 30v4' stroke='%23fff' stroke-width='4' stroke-linecap='round'/%3E%3C/svg%3E" />
+
+  <!-- Open Graph / Social Preview -->
+  <meta property="og:type" content="website" />
+  <meta property="og:site_name" content="sinhsac.github.io" />
+  <meta property="og:locale" content="en_US" />
+  <meta property="og:title" content="VieNeu Studio — Vietnamese AI Voice Studio &amp; Pro Fine-tune Audio Slicer" />
+  <meta property="og:description" content="Self-hosted Vietnamese AI Voice Studio powered by VieNeu-TTS v3: 7 workspaces, DAW-style Fine-tune Audio Slicer with live G2P phoneme check, Audiobook MP3 + playlist.json, SRT Video Dubbing, Voice Lab cloning, and built-in OpenAI TTS API via Docker Compose." />
+  <meta property="og:url" content="https://sinhsac.github.io/vieneu-studio/" />
+  <meta property="og:image" content="https://raw.githubusercontent.com/sinhsac/vieneu-studio/main/screenshots/tts-studio-dark.png" />
+  <meta property="og:image:alt" content="VieNeu Studio — Dark Mode AI Voice Studio" />
+
+  <!-- Twitter Card -->
+  <meta name="twitter:card" content="summary_large_image" />
+  <meta name="twitter:title" content="VieNeu Studio — Vietnamese AI Voice Studio &amp; Pro Fine-tune Audio Slicer" />
+  <meta name="twitter:description" content="Run Vietnamese 48 kHz AI TTS, Podcast, Audiobook MP3, SRT Video Dubbing, Voice Cloning, Pro Fine-tune Audio Slicer, and OpenAI TTS API in one Docker container." />
+  <meta name="twitter:image" content="https://raw.githubusercontent.com/sinhsac/vieneu-studio/main/screenshots/tts-studio-dark.png" />
+
+  <!-- Structured Data (JSON-LD) -->
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@graph": [
+      {
+        "@type": "SoftwareApplication",
+        "name": "VieNeu Studio",
+        "applicationCategory": "MultimediaApplication",
+        "operatingSystem": "Linux, Windows, macOS (Docker / Python 3.10+)",
+        "softwareVersion": "1.0.0",
+        "url": "https://sinhsac.github.io/vieneu-studio/",
+        "codeRepository": "https://github.com/sinhsac/vieneu-studio",
+        "license": "https://opensource.org/licenses/Apache-2.0",
+        "description": "Self-hosted Vietnamese AI Voice Studio powered by VieNeu-TTS v3 (48 kHz ONNX CPU &amp; CUDA GPU) with 7 production workspaces, Pro Fine-tune Audio Slicer with live sea-g2p check, and built-in OpenAI-compatible /v1/audio/speech API.",
+        "offers": {
+          "@type": "Offer",
+          "price": "0",
+          "priceCurrency": "USD"
+        },
+        "author": {
+          "@type": "Person",
+          "name": "Sac (sinhsac)",
+          "url": "https://sinhsac.github.io/",
+          "sameAs": [
+            "https://github.com/sinhsac"
+          ]
+        },
+        "featureList": [
+          "Single-port FastAPI + React 19 + Tailwind CSS v4 studio UI (Light &amp; Dark themes)",
+          "7 workspaces: TTS Studio, Multi-Speaker Podcast, Audiobook MP3 Exporter, SRT Video Dubbing, Voice Lab, LoRA Dataset Collector, and Media History",
+          "DAW-style Pro Audio Segment Editor with high-res waveform, minimap, zoom/pan, auto speech detection, silence snapping, loop playback, and live sea-g2p phoneme verification",
+          "Built-in OpenAI-compatible POST /v1/audio/speech, /v1/models, and /v1/audio/voices endpoints",
+          "Pre-built GHCR Docker images for both CPU (ONNX Runtime) and NVIDIA CUDA 12.8 GPU"
+        ]
+      },
+      {
+        "@type": "BreadcrumbList",
+        "itemListElement": [
+          {
+            "@type": "ListItem",
+            "position": 1,
+            "name": "sinhsac.github.io",
+            "item": "https://sinhsac.github.io/"
+          },
+          {
+            "@type": "ListItem",
+            "position": 2,
+            "name": "VieNeu Studio",
+            "item": "https://sinhsac.github.io/vieneu-studio/"
+          }
+        ]
+      }
+    ]
+  }
+  </script>
+
+  <link rel="stylesheet" href="https://sinhsac.github.io/assets/shared.css" />
+  <script>
+    (function(){try{var t=localStorage.getItem("sinhsac-theme");if(t==="dark"||(!t&&matchMedia("(prefers-color-scheme:dark)").matches))document.documentElement.setAttribute("data-theme","dark");}catch(e){}})();
+  </script>
+</head>
+<body data-page="guide" data-current-repo="vieneu-studio">
+  <header id="site-header"></header>
+
+  <div class="docs-layout">
+    <aside id="docs-sidebar"></aside>
+
+    <main class="docs-main">
+      <div class="doc-hero">
+        <div class="doc-breadcrumbs">
+          <a href="https://sinhsac.github.io/">sinhsac.github.io</a>
+          <span>/</span>
+          <span>vieneu-studio</span>
+        </div>
+        <h1>VieNeu Studio</h1>
+        <p class="doc-lead">
+          A self-hosted, single-port <strong>Vietnamese AI Voice Studio</strong> built on <strong>VieNeu-TTS v3 (48 kHz)</strong>. Combines a modern React + FastAPI production studio (TTS, Multi-Speaker Podcast, Audiobook MP3 exporter, SRT Video Dubbing, Voice Lab cloning, and a <strong>DAW-style Pro Audio Slicer for LoRA Fine-tuning</strong>) with a built-in <strong>OpenAI-compatible TTS API</strong> — ready to run via Docker Compose on CPU (ONNX) or NVIDIA GPU (CUDA 12.8).
+        </p>
+        <div class="doc-badges">
+          <span class="pill">GHCR: vieneu-studio</span>
+          <span class="pill">CPU (ONNX) &amp; GPU (CUDA)</span>
+          <span class="pill">FastAPI + React 19</span>
+          <span class="pill">48 kHz Vietnamese TTS</span>
+          <span class="pill">Pro Audio Slicer</span>
+          <span class="pill">OpenAI /v1/audio/speech</span>
+          <span class="pill">Apache-2.0</span>
+        </div>
+        <div class="doc-hero-actions">
+          <a class="btn btn-primary" href="#quick-start">Docker Quick Start ↓</a>
+          <a class="btn" href="https://github.com/sinhsac/vieneu-studio/pkgs/container/vieneu-studio" target="_blank" rel="noopener">GHCR Package ↗</a>
+          <a class="btn" href="https://github.com/sinhsac/vieneu-studio" target="_blank" rel="noopener">GitHub Repository ↗</a>
+          <a class="btn" href="#pro-audio-slicer">Pro Audio Slicer ↓</a>
+        </div>
+      </div>
+
+      <article class="doc-article" id="doc-content">
+        <p>
+          <img src="https://raw.githubusercontent.com/sinhsac/vieneu-studio/main/screenshots/tts-studio-dark.png" alt="VieNeu Studio Dark Mode Interface" style="width:100%;border-radius:12px;border:1px solid var(--border);" />
+        </p>
+
+        <h2>Why VieNeu Studio?</h2>
+        <ul>
+          <li><strong>Zero-Build Docker Deployment:</strong> Pull pre-built <code>ghcr.io/sinhsac/vieneu-studio:latest</code> (ONNX CPU) or <code>:gpu</code> (CUDA 12.8) with Python 3.12, <code>vieneu</code>, <code>ffmpeg</code>, and the compiled React SPA baked in.</li>
+          <li><strong>7 Production Workspaces on One Port:</strong> Switch effortlessly between single-voice TTS, multi-speaker Podcasts, batch Audiobook MP3s, SRT Video Dubbing, Voice Lab cloning, LoRA Fine-tune dataset curation, and Media History.</li>
+          <li><strong>Pro Fine-Tune Audio Slicer &amp; Transcriber:</strong> Process existing recordings or podcasts on a high-res interactive waveform with minimap, zoom/pan, automatic speech detection, silence snapping, slow-speed region looping, and live <code>sea-g2p</code> phoneme checks while typing transcripts.</li>
+          <li><strong>Built-in OpenAI-Compatible TTS API:</strong> Call <code>POST /v1/audio/speech</code> on the exact same port (<code>:8765</code>) to integrate Vietnamese 48 kHz synthesis into Open WebUI, n8n, Home Assistant, or any OpenAI SDK client.</li>
+          <li><strong>Clean Standalone Architecture:</strong> Consumes <code>vieneu</code> directly from PyPI as a clean dependency (no fork baggage) — upgrading the core engine is a single <code>uv lock --upgrade-package vieneu</code> command.</li>
+        </ul>
+
+        <h2 id="quick-start">Quick Start (Docker Compose)</h2>
+        <p>No repository clone, Python, or Node.js required. Download <code>docker-compose.yml</code> and launch:</p>
+        <pre><code class="language-bash">mkdir vieneu-studio &amp;&amp; cd vieneu-studio
+curl -fsSLO https://raw.githubusercontent.com/sinhsac/vieneu-studio/main/docker-compose.yml
+
+# 1) CPU / ONNX Runtime (default — no GPU required)
+docker compose up -d
+
+# 2) Or NVIDIA CUDA 12.8 GPU acceleration
+docker compose --profile gpu up -d vieneu-studio-gpu</code></pre>
+
+        <p>Open <strong><code>http://localhost:8765</code></strong> in your browser. Model weights download automatically on first launch and persist in the <code>vieneu_hf_cache</code> volume.</p>
+
+        <h3>Updating &amp; Configuration</h3>
+        <pre><code class="language-bash"># Pull latest GHCR image and recreate container
+docker compose pull &amp;&amp; docker compose up -d
+
+# Custom port + faster INT8 CPU model + optional API key for /v1/*
+VIENEU_STUDIO_PORT=9000 \
+VIENEU_STUDIO_PROFILE=v3turbo_int8 \
+VIENEU_API_KEY=my-secret-key \
+docker compose up -d</code></pre>
+
+        <table>
+          <thead>
+            <tr>
+              <th>Variable / Volume</th>
+              <th>Default</th>
+              <th>Description</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><code>VIENEU_STUDIO_PORT</code></td>
+              <td><code>8765</code></td>
+              <td>Host port serving both the Web UI and OpenAI API</td>
+            </tr>
+            <tr>
+              <td><code>VIENEU_STUDIO_PROFILE</code></td>
+              <td><code>v3turbo_fp32</code></td>
+              <td>Default engine profile: <code>v3turbo_fp32</code>, <code>v3turbo_int8</code>, or <code>v3nano</code></td>
+            </tr>
+            <tr>
+              <td><code>VIENEU_API_KEY</code></td>
+              <td><em>empty</em></td>
+              <td>Optional Bearer token protecting <code>/v1/*</code> OpenAI endpoints</td>
+            </tr>
+            <tr>
+              <td><code>vieneu_hf_cache</code></td>
+              <td><code>/data/hf_cache</code></td>
+              <td>Persistent HuggingFace model cache (downloaded once)</td>
+            </tr>
+            <tr>
+              <td><code>vieneu_studio_data</code></td>
+              <td><code>/data/vieneu</code></td>
+              <td>Persistent cloned voices, history, audio slicer drafts, and datasets</td>
+            </tr>
+            <tr>
+              <td><code>./finetune_dataset</code></td>
+              <td><code>/data/finetune_dataset</code></td>
+              <td>Host folder synced when exporting LoRA datasets directly</td>
+            </tr>
+          </tbody>
+        </table>
+
+        <h2>7 Workspaces Overview</h2>
+        <table>
+          <thead>
+            <tr>
+              <th>Workspace</th>
+              <th>Highlights</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><strong>1. TTS Studio</strong></td>
+              <td>Emotion tags (<code>[cười]</code>, <code>[thở dài]</code>, <code>[hắng giọng]</code>), <code>Ctrl+Enter</code>, URL/PDF/SRT/TXT import, 25+ searchable voices with 1-click preview, MP3/WAV 48 kHz + <code>-16 LUFS</code> normalization.</td>
+            </tr>
+            <tr>
+              <td><strong>2. Dialogue &amp; Podcast</strong></td>
+              <td>Multi-speaker turn editor with distinct voice/color per character, per-turn pauses, and bulk script paste (<code>Speaker: Line</code>).</td>
+            </tr>
+            <tr>
+              <td><strong>3. Audiobook MP3 Exporter</strong></td>
+              <td>Auto-splits long novels into chapters (<code>Chương 1</code>, <code>Chapter 1</code>, <code># ...</code>), embeds ID3 tags, normalizes loudness, and bundles all chapter MP3s + <code>playlist.json</code> into a ZIP.</td>
+            </tr>
+            <tr>
+              <td><strong>4. SRT &amp; Video Dubbing</strong></td>
+              <td>Upload <code>.mp4/.mkv/.mov</code> + <code>.srt</code>, edit cues inline, preserve timing or concatenate, mix original background audio (<code>0%–80%</code>), and mux a dubbed <code>.mp4</code> via <code>ffmpeg</code>.</td>
+            </tr>
+            <tr>
+              <td><strong>5. Voice Lab</strong></td>
+              <td>Upload reference audio or record live via microphone, apply ONNX AI Denoise with Original vs. Denoised A/B comparison, and save custom voices permanently to <code>~/.vieneu/</code>.</td>
+            </tr>
+            <tr>
+              <td><strong>6. Dataset Fine-Tune (LoRA)</strong></td>
+              <td>4 collection modes: <strong>Pro Audio Slicer</strong>, Teleprompter packs, Auto-Split, and Bulk Upload + CSV. Quality metrics (duration 3–15s, SNR, RMS, clipping, G2P), per-clip waveform cropper, and ZIP/folder export.</td>
+            </tr>
+            <tr>
+              <td><strong>7. Media History &amp; Player</strong></td>
+              <td>Auto-saved library with search &amp; filter plus a persistent bottom Retina Canvas Waveform Player (<code>Space</code> play/pause, <code>0.75x–2x</code> speed, Light/Dark mode).</td>
+            </tr>
+          </tbody>
+        </table>
+
+        <h2 id="pro-audio-slicer">Pro Audio Slicer &amp; Transcriber (Fine-Tune Data Prep)</h2>
+        <p>Designed specifically to turn existing podcasts, interviews, or raw recordings into clean <code>3–15s</code> LoRA fine-tuning datasets (<code>metadata.csv</code> + <code>raw_audio/</code>):</p>
+        <ul>
+          <li><strong>Interactive Waveform + Minimap:</strong> Upload any audio/video file (auto-converted to 48 kHz mono WAV and persisted as a draft). Zoom with <code>Ctrl+Scroll</code>, pan via the top minimap or <code>Shift+Scroll</code>, drag on empty space to create regions, and drag left/right handles with millisecond precision.</li>
+          <li><strong>Smart Cut Helpers:</strong> One-click <strong>Auto-Detect Speech</strong> to populate editable regions on the timeline, <strong>Snap to Speech</strong> to tighten silence edges, <strong>Split at Playhead (<code>S</code>)</strong>, <strong>Merge with Next</strong>, <code>±0.1s</code> nudges, and Undo (<code>Ctrl+Z</code>).</li>
+          <li><strong>Keyboard-First Transcription:</strong> Slow playback down to <code>0.75x</code>, toggle <strong>Loop (<code>L</code>)</strong>, type transcripts with live <code>sea-g2p</code> phoneme validation, and stay on the keyboard:
+            <ul>
+              <li><code>Ctrl + Space</code> (while typing): replay the active segment</li>
+              <li><code>Ctrl + Enter</code> (while typing): jump to the next segment and auto-play</li>
+              <li><code>Alt + ← / →</code> (while typing): seek <code>±1s</code></li>
+              <li><code>[</code> / <code>]</code>: set region start / end to current playhead</li>
+            </ul>
+          </li>
+          <li><strong>Anti-Click Slicing &amp; Existing Clip Crop:</strong> Commits single or batch <code>3–15s</code> segments with subtle <code>8 ms</code> boundary fades and optional AI denoising. Any clip already in the dataset can also be re-trimmed visually via the <strong>Crop (Cắt chỉnh)</strong> modal.</li>
+        </ul>
+
+        <h2>OpenAI-Compatible TTS API</h2>
+        <p>Every VieNeu Studio instance exposes OpenAI-compatible speech routes on the same port (<code>8765</code>):</p>
+        <pre><code class="language-bash">curl -X POST http://localhost:8765/v1/audio/speech \
+  -H "Content-Type: application/json" \
+  -d '{
+    "model": "v3turbo_fp32",
+    "voice": "Hải Đăng",
+    "input": "Xin chào, đây là giọng đọc tiếng Việt từ VieNeu Studio!",
+    "response_format": "mp3"
+  }' \
+  --output speech.mp3</code></pre>
+
+        <table>
+          <thead>
+            <tr>
+              <th>Endpoint</th>
+              <th>Method</th>
+              <th>Purpose</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><code>/health</code></td>
+              <td><code>GET</code></td>
+              <td>Container &amp; engine readiness check</td>
+            </tr>
+            <tr>
+              <td><code>/v1/models</code></td>
+              <td><code>GET</code></td>
+              <td>Lists available VieNeu profiles (<code>v3turbo_fp32</code>, <code>v3turbo_int8</code>, <code>v3nano</code>)</td>
+            </tr>
+            <tr>
+              <td><code>/v1/audio/voices</code></td>
+              <td><code>GET</code></td>
+              <td>Lists all built-in and saved user-cloned voices</td>
+            </tr>
+            <tr>
+              <td><code>/v1/audio/speech</code></td>
+              <td><code>POST</code></td>
+              <td>Synthesizes speech as <code>mp3</code>, <code>wav</code>, or raw <code>pcm</code></td>
+            </tr>
+          </tbody>
+        </table>
+
+        <h2>Local Development</h2>
+        <p>Requires Python 3.10+ (<code>uv</code>), Node.js 18+, and <code>ffmpeg</code>:</p>
+        <pre><code class="language-bash">git clone https://github.com/sinhsac/vieneu-studio.git
+cd vieneu-studio
+
+# One-command launcher (installs Python env, builds React UI, starts FastAPI on :8765)
+chmod +x run.sh
+./run.sh
+
+# Optional: Frontend HMR dev server (proxies /api -> :8765)
+cd frontend &amp;&amp; npm install &amp;&amp; npm run dev
+
+# Build Docker image locally
+docker compose -f docker-compose.yml -f docker-compose.build.yml up -d --build</code></pre>
+
+        <div class="callout">
+          <div class="callout-title">Credits &amp; Core Engine</div>
+          <p>VieNeu Studio is powered by <strong><a href="https://github.com/pnnbao97/VieNeu-TTS" target="_blank" rel="noopener">pnnbao97/VieNeu-TTS</a></strong> by Phạm Nguyễn Ngọc Bảo (Apache-2.0 License). Upgrade the core TTS engine anytime with <code>uv lock --upgrade-package vieneu &amp;&amp; uv sync</code>.</p>
+        </div>
+      </article>
+
+      <div id="doc-footer-nav"></div>
+    </main>
+
+    <aside id="docs-toc"></aside>
+  </div>
+
+  <footer id="site-footer"></footer>
+
+  <script src="https://sinhsac.github.io/data/projects.js"></script>
+  <script src="https://sinhsac.github.io/assets/guide-shell.js"></script>
+</body>
+</html>
