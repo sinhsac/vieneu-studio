@@ -1,6 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { Mic, Square } from 'lucide-react';
 import { formatDuration } from '../lib/api';
+import { useI18n } from '../lib/i18n';
 
 interface AudioRecorderProps {
   onRecorded: (blob: Blob, durationSec: number) => void;
@@ -12,9 +13,11 @@ interface AudioRecorderProps {
 export const AudioRecorder: React.FC<AudioRecorderProps> = ({
   onRecorded,
   disabled = false,
-  label = 'Thu âm bằng Micro',
+  label,
   compact = false,
 }) => {
+  const { tr } = useI18n();
+  const displayLabel = label || tr('Thu âm bằng Micro', 'Record with Microphone');
   const [recording, setRecording] = useState(false);
   const [elapsed, setElapsed] = useState(0);
   const [error, setError] = useState<string | null>(null);
@@ -48,7 +51,7 @@ export const AudioRecorder: React.FC<AudioRecorderProps> = ({
   const startRecording = async () => {
     setError(null);
     if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
-      setError('Trình duyệt không hỗ trợ thu âm (cần localhost hoặc HTTPS).');
+      setError(tr('Trình duyệt không hỗ trợ thu âm (cần localhost hoặc HTTPS).', 'Browser does not support microphone recording (requires localhost or HTTPS).'));
       return;
     }
     try {
@@ -116,7 +119,7 @@ export const AudioRecorder: React.FC<AudioRecorderProps> = ({
       setRecording(true);
     } catch (err: any) {
       cleanup();
-      setError(`Không truy cập được micro: ${err?.message || err}`);
+      setError(tr(`Không truy cập được micro: ${err?.message || err}`, `Unable to access microphone: ${err?.message || err}`));
     }
   };
 
@@ -139,7 +142,7 @@ export const AudioRecorder: React.FC<AudioRecorderProps> = ({
             } rounded-xl font-semibold bg-rose-600 hover:bg-rose-700 text-white shadow-xs transition active:scale-[0.98] disabled:opacity-50`}
           >
             <Mic className="w-4 h-4" />
-            {label}
+            {displayLabel}
           </button>
         ) : (
           <button
@@ -150,7 +153,7 @@ export const AudioRecorder: React.FC<AudioRecorderProps> = ({
             } rounded-xl font-semibold bg-slate-900 hover:bg-slate-800 dark:bg-white dark:text-slate-900 dark:hover:bg-slate-200 text-white shadow-xs transition`}
           >
             <Square className="w-3.5 h-3.5 fill-current text-rose-500" />
-            Dừng thu ({formatDuration(elapsed)})
+            {tr('Dừng thu', 'Stop')} ({formatDuration(elapsed)})
           </button>
         )}
 

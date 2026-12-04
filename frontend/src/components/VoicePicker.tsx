@@ -1,6 +1,7 @@
 import React, { useMemo, useState } from 'react';
-import { Loader2, Play, Search, Sparkles, Star, User } from 'lucide-react';
+import { Loader2, Play, Search, Sparkles, Star } from 'lucide-react';
 import { Voice } from '../types';
+import { useI18n } from '../lib/i18n';
 
 interface VoicePickerProps {
   voices: Voice[];
@@ -21,6 +22,7 @@ export const VoicePicker: React.FC<VoicePickerProps> = ({
   compact = false,
   maxHeight = '320px',
 }) => {
+  const { tr } = useI18n();
   const [query, setQuery] = useState('');
   const [filter, setFilter] = useState<FilterKey>('all');
   const [previewingId, setPreviewingId] = useState<string | null>(null);
@@ -56,13 +58,13 @@ export const VoicePicker: React.FC<VoicePickerProps> = ({
   };
 
   const filters: { key: FilterKey; label: string }[] = [
-    { key: 'all', label: `Tất cả (${voices.length})` },
-    { key: 'featured', label: '⭐ Nổi bật' },
-    ...(userCount > 0 ? [{ key: 'user' as FilterKey, label: `Của tôi (${userCount})` }] : []),
-    { key: 'male', label: 'Nam' },
-    { key: 'female', label: 'Nữ' },
-    { key: 'bac', label: 'Miền Bắc' },
-    { key: 'nam', label: 'Miền Nam' },
+    { key: 'all', label: `${tr('Tất cả', 'All')} (${voices.length})` },
+    { key: 'featured', label: tr('⭐ Nổi bật', '⭐ Featured') },
+    ...(userCount > 0 ? [{ key: 'user' as FilterKey, label: `${tr('Của tôi', 'My Voices')} (${userCount})` }] : []),
+    { key: 'male', label: tr('Nam', 'Male') },
+    { key: 'female', label: tr('Nữ', 'Female') },
+    { key: 'bac', label: tr('Miền Bắc', 'North') },
+    { key: 'nam', label: tr('Miền Nam', 'South') },
   ];
 
   return (
@@ -74,7 +76,7 @@ export const VoicePicker: React.FC<VoicePickerProps> = ({
           type="text"
           value={query}
           onChange={(e) => setQuery(e.target.value)}
-          placeholder="Tìm giọng đọc (VD: Hải Đăng, Trúc Ly, tin tức...)"
+          placeholder={tr('Tìm giọng đọc (VD: Hải Đăng, Trúc Ly, tin tức...)', 'Search voices (e.g. Hải Đăng, Trúc Ly, news...)')}
           className="w-full pl-9 pr-3 py-2 text-sm rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-900/70 focus:outline-none focus:ring-2 focus:ring-indigo-500/40 focus:border-indigo-500 transition"
         />
       </div>
@@ -104,7 +106,7 @@ export const VoicePicker: React.FC<VoicePickerProps> = ({
       >
         {filtered.length === 0 ? (
           <div className="text-center py-8 text-xs text-slate-400">
-            Không tìm thấy giọng đọc phù hợp.
+            {tr('Không tìm thấy giọng đọc phù hợp.', 'No matching voices found.')}
           </div>
         ) : (
           filtered.map((v) => {
@@ -144,12 +146,12 @@ export const VoicePicker: React.FC<VoicePickerProps> = ({
                     )}
                     {v.is_user && (
                       <span className="text-[10px] font-medium px-1.5 py-0.5 rounded bg-emerald-100 text-emerald-700 dark:bg-emerald-500/20 dark:text-emerald-300 shrink-0">
-                        Của tôi
+                        {tr('Của tôi', 'Custom')}
                       </span>
                     )}
                   </div>
                   <div className="text-xs text-slate-500 dark:text-slate-400 truncate">
-                    {v.description || `${v.gender === 'female' ? 'Nữ' : 'Nam'} · ${v.region}`}
+                    {v.description || `${v.gender === 'female' ? tr('Nữ', 'Female') : tr('Nam', 'Male')} · ${v.region}`}
                   </div>
                 </div>
 
@@ -158,7 +160,7 @@ export const VoicePicker: React.FC<VoicePickerProps> = ({
                     type="button"
                     onClick={(e) => handlePreview(e, v)}
                     disabled={previewingId !== null}
-                    title="Nghe thử giọng này"
+                    title={tr('Nghe thử giọng này', 'Preview voice')}
                     className={`p-1.5 rounded-lg transition shrink-0 ${
                       active
                         ? 'bg-indigo-600/15 text-indigo-700 hover:bg-indigo-600 hover:text-white dark:bg-indigo-400/20 dark:text-indigo-200'

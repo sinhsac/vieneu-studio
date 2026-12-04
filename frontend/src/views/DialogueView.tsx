@@ -13,6 +13,7 @@ import {
 } from 'lucide-react';
 import { ActiveTrack, Voice } from '../types';
 import { apiJson, formatDuration, streamSSE } from '../lib/api';
+import { useI18n } from '../lib/i18n';
 
 interface Speaker {
   id: string;
@@ -50,6 +51,7 @@ export const DialogueView: React.FC<DialogueViewProps> = ({
   onHistoryChanged,
   notify,
 }) => {
+  const { tr } = useI18n();
   const defaultV1 = voices[0]?.id || 'Hải Đăng';
   const defaultV2 = voices.find((v) => v.gender === 'female')?.id || voices[1]?.id || defaultV1;
 
@@ -98,7 +100,7 @@ export const DialogueView: React.FC<DialogueViewProps> = ({
       ...speakers,
       {
         id: `sp_${Date.now()}`,
-        name: `Nhân vật ${idx + 1}`,
+        name: `${tr('Nhân vật', 'Speaker')} ${idx + 1}`,
         voice: nextVoice,
         color: COLORS[idx % COLORS.length],
       },
@@ -167,9 +169,9 @@ export const DialogueView: React.FC<DialogueViewProps> = ({
       setTurns(parsedTurns);
       setShowQuickPaste(false);
       setPasteRaw('');
-      notify(`Đã phân tích ${parsedTurns.length} lượt thoại!`, 'success');
+      notify(tr(`Đã phân tích ${parsedTurns.length} lượt thoại!`, `Parsed ${parsedTurns.length} dialogue turns!`), 'success');
     } else {
-      notify('Hãy dùng định dạng "Tên nhân vật: Câu thoại" mỗi dòng.', 'error');
+      notify(tr('Hãy dùng định dạng "Tên nhân vật: Câu thoại" mỗi dòng.', 'Use the format "Speaker: Line" on each line.'), 'error');
     }
   };
 
@@ -179,20 +181,20 @@ export const DialogueView: React.FC<DialogueViewProps> = ({
       .map((t) => {
         const sp = speakerMap.get(t.speakerId) || speakers[0];
         return {
-          speaker: sp?.name || 'Nhân vật',
+          speaker: sp?.name || tr('Nhân vật', 'Speaker'),
           voice: sp?.voice || defaultV1,
           text: t.text.trim(),
           pause_after: t.pauseAfter,
         };
       });
     if (!payloadTurns.length) {
-      notify('Hãy nhập ít nhất 1 lượt thoại.', 'error');
+      notify(tr('Hãy nhập ít nhất 1 lượt thoại.', 'Please enter at least one dialogue turn.'), 'error');
       return;
     }
 
     setRunning(true);
     setProgress(4);
-    setStatusMsg('Đang bắt đầu thu âm hội thoại...');
+    setStatusMsg(tr('Đang bắt đầu thu âm hội thoại...', 'Starting dialogue synthesis...'));
     try {
       const result = await streamSSE(
         '/api/dialogue/stream',
@@ -213,7 +215,12 @@ export const DialogueView: React.FC<DialogueViewProps> = ({
       if (result?.item) {
         const item = result.item;
         setProgress(100);
-        setStatusMsg(`Hoàn tất ${payloadTurns.length} lượt trong ${result.elapsed}s · ${formatDuration(item.duration)}`);
+        setStatusMsg(
+          tr(
+            `Hoàn tất ${payloadTurns.length} lượt trong ${result.elapsed}s · ${formatDuration(item.duration)}`,
+            `Finished ${payloadTurns.length} turns in ${result.elapsed}s · ${formatDuration(item.duration)}`
+          )
+        );
         onTrackReady({
           id: item.id,
           title: item.title,
@@ -225,10 +232,10 @@ export const DialogueView: React.FC<DialogueViewProps> = ({
           autoPlay: true,
         });
         onHistoryChanged();
-        notify('Đã ghép hoàn chỉnh file Hội thoại / Podcast!', 'success');
+        notify(tr('Đã ghép hoàn chỉnh file Hội thoại / Podcast!', 'Dialogue / Podcast rendered successfully!'), 'success');
       }
     } catch (err: any) {
-      notify(err.message || 'Lỗi tạo hội thoại', 'error');
+      notify(err.message || tr('Lỗi tạo hội thoại', 'Dialogue synthesis failed'), 'error');
     } finally {
       setRunning(false);
       setJobId(null);
@@ -241,7 +248,7 @@ export const DialogueView: React.FC<DialogueViewProps> = ({
       <div className="rounded-2xl border border-slate-200/80 dark:border-slate-800 bg-white dark:bg-[#111622] p-5 shadow-xs space-y-4">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div className="flex-1 min-w-[240px]">
-            <label className="block text-xs font-medium text-slate-400 mb-1">Tên tập Podcast / Hội thoại</label>
+            <label className="block text-xs font-medium text-slate-400 mb-1">{tr('Tên tập Podcast / Hội thoại', 'Podcast / Dialogue Title')}</label>
             <input
               type="text"
               value={title}
@@ -256,7 +263,7 @@ export const DialogueView: React.FC<DialogueViewProps> = ({
               className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-medium border border-slate-200 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-800 transition"
             >
               <Wand2 className="w-3.5 h-3.5 text-indigo-500" />
-              Dán kịch bản nhanh
+              {tr('Dán kịch bản nhanh', 'Quick Paste Script')}
             </button>
             <button
               type="button"
@@ -264,7 +271,7 @@ export const DialogueView: React.FC<DialogueViewProps> = ({
               className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-medium bg-indigo-50 text-indigo-700 hover:bg-indigo-100 dark:bg-indigo-500/15 dark:text-indigo-300 transition"
             >
               <Users className="w-3.5 h-3.5" />
-              Thêm nhân vật
+              {tr('Thêm nhân vật', 'Add Speaker')}
             </button>
           </div>
         </div>
@@ -346,7 +353,7 @@ export const DialogueView: React.FC<DialogueViewProps> = ({
                   </select>
 
                   <div className="flex items-center gap-2 text-xs text-slate-500">
-                    <span>Nghỉ sau câu:</span>
+                    <span>{tr('Nghỉ sau câu:', 'Pause after:')}</span>
                     <input
                       type="number"
                       min={0.1}
@@ -372,7 +379,7 @@ export const DialogueView: React.FC<DialogueViewProps> = ({
                     setTurns(turns.map((x) => (x.id === turn.id ? { ...x, text: e.target.value } : x)))
                   }
                   rows={2}
-                  placeholder="Nhập lời thoại của nhân vật..."
+                  placeholder={tr('Nhập lời thoại của nhân vật...', 'Enter speaker line...')}
                   className="w-full px-3 py-2 rounded-xl text-sm border border-slate-200/70 dark:border-slate-800 bg-slate-50/40 dark:bg-slate-900/40 focus:outline-none focus:ring-2 focus:ring-indigo-500/40 resize-y"
                 />
               </div>
@@ -412,7 +419,7 @@ export const DialogueView: React.FC<DialogueViewProps> = ({
           className="w-full py-3 rounded-2xl border-2 border-dashed border-slate-200 dark:border-slate-800 text-xs font-semibold text-slate-500 hover:border-indigo-400 hover:text-indigo-600 dark:hover:text-indigo-400 transition flex items-center justify-center gap-1.5"
         >
           <Plus className="w-4 h-4" />
-          Thêm lượt thoại mới
+          {tr('Thêm lượt thoại mới', 'Add Dialogue Turn')}
         </button>
       </div>
 
@@ -421,7 +428,7 @@ export const DialogueView: React.FC<DialogueViewProps> = ({
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div className="flex items-center gap-3">
             <span className="text-xs font-medium text-slate-500">
-              Tổng {turns.filter((t) => t.text.trim()).length} lượt thoại · {speakers.length} nhân vật
+              {tr('Tổng', 'Total')} {turns.filter((t) => t.text.trim()).length} {tr('lượt thoại', 'turns')} · {speakers.length} {tr('nhân vật', 'speakers')}
             </span>
             <select
               value={format}
@@ -451,7 +458,7 @@ export const DialogueView: React.FC<DialogueViewProps> = ({
               className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl text-sm font-semibold bg-rose-600 hover:bg-rose-700 text-white"
             >
               <Square className="w-3.5 h-3.5 fill-current" />
-              Dừng
+              {tr('Dừng', 'Stop')}
             </button>
           ) : (
             <button
@@ -460,7 +467,7 @@ export const DialogueView: React.FC<DialogueViewProps> = ({
               className="inline-flex items-center gap-2 px-6 py-2.5 rounded-xl text-sm font-semibold bg-indigo-600 hover:bg-indigo-700 text-white shadow-sm transition"
             >
               <Mic2 className="w-4 h-4" />
-              Thu âm & Ghép Podcast
+              {tr('Thu âm & Ghép Podcast', 'Render Podcast')}
             </button>
           )}
         </div>
@@ -488,15 +495,21 @@ export const DialogueView: React.FC<DialogueViewProps> = ({
       {showQuickPaste && (
         <div className="fixed inset-0 z-50 bg-black/50 backdrop-blur-xs flex items-center justify-center p-4">
           <div className="w-full max-w-xl rounded-2xl bg-white dark:bg-[#141926] border border-slate-200 dark:border-slate-800 p-5 shadow-xl space-y-3">
-            <h3 className="text-base font-semibold">Dán kịch bản hội thoại nhanh</h3>
+            <h3 className="text-base font-semibold">{tr('Dán kịch bản hội thoại nhanh', 'Quick Paste Dialogue Script')}</h3>
             <p className="text-xs text-slate-500">
-              Mỗi dòng theo dạng <code className="px-1 py-0.5 rounded bg-slate-100 dark:bg-slate-800">Tên: Lời thoại</code>. Hệ thống sẽ tự tạo danh sách nhân vật và gán giọng tương ứng.
+              {tr(
+                'Mỗi dòng theo dạng Tên: Lời thoại. Hệ thống sẽ tự tạo danh sách nhân vật và gán giọng tương ứng.',
+                'Use one line per turn in the format Speaker: Line. Characters and voices will be mapped automatically.'
+              )}
             </p>
             <textarea
               value={pasteRaw}
               onChange={(e) => setPasteRaw(e.target.value)}
               rows={8}
-              placeholder={'MC Nam: Xin chào các bạn!\nKhách mời: Chào anh, hôm nay chủ đề là gì thế?'}
+              placeholder={tr(
+                'MC Nam: Xin chào các bạn!\nKhách mời: Chào anh, hôm nay chủ đề là gì thế?',
+                'Host: Welcome back everyone!\nGuest: Thanks for having me on today.'
+              )}
               className="w-full p-3 rounded-xl text-sm border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-900 focus:outline-none focus:ring-2 focus:ring-indigo-500"
             />
             <div className="flex justify-end gap-2">
@@ -505,7 +518,7 @@ export const DialogueView: React.FC<DialogueViewProps> = ({
                 onClick={() => setShowQuickPaste(false)}
                 className="px-4 py-2 rounded-xl text-xs font-medium text-slate-500 hover:bg-slate-100 dark:hover:bg-slate-800"
               >
-                Huỷ
+                {tr('Huỷ', 'Cancel')}
               </button>
               <button
                 type="button"
@@ -513,7 +526,7 @@ export const DialogueView: React.FC<DialogueViewProps> = ({
                 className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl text-xs font-semibold bg-indigo-600 hover:bg-indigo-700 text-white"
               >
                 <Sparkles className="w-3.5 h-3.5" />
-                Phân tích kịch bản
+                {tr('Phân tích kịch bản', 'Parse Script')}
               </button>
             </div>
           </div>

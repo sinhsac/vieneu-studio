@@ -1,3 +1,11 @@
+function isEn(): boolean {
+  try {
+    if (typeof document !== 'undefined' && document.documentElement.lang === 'en') return true;
+    if (typeof localStorage !== 'undefined' && localStorage.getItem('vieneu_studio_lang') === 'en') return true;
+  } catch {}
+  return false;
+}
+
 export async function apiJson<T = any>(path: string, init?: RequestInit): Promise<T> {
   const res = await fetch(path, {
     headers: {
@@ -7,7 +15,7 @@ export async function apiJson<T = any>(path: string, init?: RequestInit): Promis
     ...init,
   });
   if (!res.ok) {
-    let msg = `Lỗi máy chủ (${res.status})`;
+    let msg = isEn() ? `Server error (${res.status})` : `Lỗi máy chủ (${res.status})`;
     try {
       const err = await res.json();
       msg = err.detail || err.message || msg;
@@ -44,7 +52,9 @@ export async function streamSSE(
   });
 
   if (!res.ok || !res.body) {
-    let msg = `Không thể khởi chạy tác vụ (${res.status})`;
+    let msg = isEn()
+      ? `Failed to start job (${res.status})`
+      : `Không thể khởi chạy tác vụ (${res.status})`;
     try {
       const j = await res.json();
       msg = j.detail || msg;
@@ -78,9 +88,9 @@ export async function streamSSE(
       if (ev.type === 'done') {
         finalResult = ev.result;
       } else if (ev.type === 'error') {
-        throw new Error(ev.message || 'Lỗi trong quá trình xử lý.');
+        throw new Error(ev.message || (isEn() ? 'Processing error.' : 'Lỗi trong quá trình xử lý.'));
       } else if (ev.type === 'cancelled') {
-        throw new Error(ev.message || 'Đã dừng.');
+        throw new Error(ev.message || (isEn() ? 'Cancelled.' : 'Đã dừng.'));
       }
     }
   }
@@ -113,8 +123,14 @@ export function formatBytes(bytes: number): string {
   return `${(bytes / (1024 * 1024)).toFixed(2)} MB`;
 }
 
-export function formatTimeAgo(ts: number): string {
+export function formatTimeAgo(ts: number, lang: 'vi' | 'en' = 'vi'): string {
   const diff = Math.max(0, Math.floor(Date.now() / 1000 - ts));
+  if (lang === 'en') {
+    if (diff < 60) return 'Just now';
+    if (diff < 3600) return `${Math.floor(diff / 60)}m ago`;
+    if (diff < 86400) return `${Math.floor(diff / 3600)}h ago`;
+    return new Date(ts * 1000).toLocaleDateString('en-US');
+  }
   if (diff < 60) return 'Vừa xong';
   if (diff < 3600) return `${Math.floor(diff / 60)} phút trước`;
   if (diff < 86400) return `${Math.floor(diff / 3600)} giờ trước`;

@@ -14,6 +14,7 @@ import {
 } from 'lucide-react';
 import { ActiveTrack, AudiobookChapter, RenderedChapter, Voice } from '../types';
 import { apiJson, formatBytes, formatDuration, streamSSE } from '../lib/api';
+import { useI18n } from '../lib/i18n';
 import { MiniWaveform } from '../components/MiniWaveform';
 
 interface AudiobookViewProps {
@@ -33,6 +34,7 @@ export const AudiobookView: React.FC<AudiobookViewProps> = ({
   onHistoryChanged,
   notify,
 }) => {
+  const { tr } = useI18n();
   const [bookTitle, setBookTitle] = useState('Truyện Đêm Khuya');
   const [author, setAuthor] = useState('VieNeu Audio');
   const [bitrate, setBitrate] = useState('96k');
@@ -65,7 +67,7 @@ export const AudiobookView: React.FC<AudiobookViewProps> = ({
 
   const handleAutoSplit = async () => {
     if (!rawPaste.trim()) {
-      notify('Hãy dán nội dung truyện trước khi tách chương.', 'error');
+      notify(tr('Hãy dán nội dung truyện trước khi tách chương.', 'Please paste book content before splitting chapters.'), 'error');
       return;
     }
     try {
@@ -80,7 +82,7 @@ export const AudiobookView: React.FC<AudiobookViewProps> = ({
       }));
       setChapters(list);
       setRawPaste('');
-      notify(`Đã tự động tách thành ${list.length} chương!`, 'success');
+      notify(tr(`Đã tự động tách thành ${list.length} chương!`, `Auto-split into ${list.length} chapters!`), 'success');
     } catch (err: any) {
       notify(err.message, 'error');
     }
@@ -99,21 +101,21 @@ export const AudiobookView: React.FC<AudiobookViewProps> = ({
       });
     }
     setChapters((prev) => [...prev, ...loaded]);
-    notify(`Đã thêm ${loaded.length} chương từ file văn bản.`, 'success');
+    notify(tr(`Đã thêm ${loaded.length} chương từ file văn bản.`, `Added ${loaded.length} chapters from text files.`), 'success');
     e.target.value = '';
   };
 
   const handleRenderBook = async () => {
     const valid = chapters.filter((c) => c.text.trim());
     if (!valid.length) {
-      notify('Chưa có chương nào có nội dung.', 'error');
+      notify(tr('Chưa có chương nào có nội dung.', 'No chapters have text content yet.'), 'error');
       return;
     }
     setRunning(true);
     setProgress(2);
     setRendered([]);
     setBookResult(null);
-    setStatusMsg('Đang khởi tạo quá trình xuất MP3 hàng loạt...');
+    setStatusMsg(tr('Đang khởi tạo quá trình xuất MP3 hàng loạt...', 'Starting batch MP3 audiobook export...'));
 
     try {
       const result = await streamSSE(
@@ -146,13 +148,22 @@ export const AudiobookView: React.FC<AudiobookViewProps> = ({
           total_duration: result.total_duration,
         });
         setStatusMsg(
-          `Xuất xong ${result.chapters?.length || 0} chương MP3 (${formatDuration(result.total_duration)}) trong ${result.elapsed}s!`
+          tr(
+            `Xuất xong ${result.chapters?.length || 0} chương MP3 (${formatDuration(result.total_duration)}) trong ${result.elapsed}s!`,
+            `Exported ${result.chapters?.length || 0} MP3 chapters (${formatDuration(result.total_duration)}) in ${result.elapsed}s!`
+          )
         );
         onHistoryChanged();
-        notify('Đã xuất trọn bộ MP3 + playlist.json sẵn sàng cho Web Truyện Đọc!', 'success');
+        notify(
+          tr(
+            'Đã xuất trọn bộ MP3 + playlist.json sẵn sàng cho Web Truyện Đọc!',
+            'Exported full MP3 bundle + playlist.json ready for web players!'
+          ),
+          'success'
+        );
       }
     } catch (err: any) {
-      notify(err.message || 'Lỗi xuất truyện đọc', 'error');
+      notify(err.message || tr('Lỗi xuất truyện đọc', 'Audiobook export failed'), 'error');
     } finally {
       setRunning(false);
       setJobId(null);
@@ -167,7 +178,7 @@ export const AudiobookView: React.FC<AudiobookViewProps> = ({
       <div className="rounded-2xl border border-slate-200/80 dark:border-slate-800 bg-white dark:bg-[#111622] p-5 shadow-xs space-y-4">
         <div className="grid grid-cols-1 md:grid-cols-4 gap-3">
           <div className="md:col-span-2">
-            <label className="block text-xs font-medium text-slate-400 mb-1">Tên bộ truyện (ID3 Album)</label>
+            <label className="block text-xs font-medium text-slate-400 mb-1">{tr('Tên bộ truyện (ID3 Album)', 'Book Title (ID3 Album)')}</label>
             <input
               type="text"
               value={bookTitle}
@@ -176,7 +187,7 @@ export const AudiobookView: React.FC<AudiobookViewProps> = ({
             />
           </div>
           <div>
-            <label className="block text-xs font-medium text-slate-400 mb-1">Tác giả / Kênh (ID3 Artist)</label>
+            <label className="block text-xs font-medium text-slate-400 mb-1">{tr('Tác giả / Kênh (ID3 Artist)', 'Author / Channel (ID3 Artist)')}</label>
             <input
               type="text"
               value={author}
@@ -185,7 +196,7 @@ export const AudiobookView: React.FC<AudiobookViewProps> = ({
             />
           </div>
           <div>
-            <label className="block text-xs font-medium text-slate-400 mb-1">Giọng đọc chính</label>
+            <label className="block text-xs font-medium text-slate-400 mb-1">{tr('Giọng đọc chính', 'Narrator Voice')}</label>
             <select
               value={selectedVoice}
               onChange={(e) => onSelectVoice(e.target.value)}
@@ -203,27 +214,27 @@ export const AudiobookView: React.FC<AudiobookViewProps> = ({
 
         <div className="flex flex-wrap items-center gap-4 pt-1 text-xs">
           <div className="flex items-center gap-2">
-            <span className="text-slate-500">Bitrate MP3 (Web tối ưu):</span>
+            <span className="text-slate-500">{tr('Bitrate MP3 (Web tối ưu):', 'MP3 Bitrate:')}</span>
             <select
               value={bitrate}
               onChange={(e) => setBitrate(e.target.value)}
               className="px-2.5 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-transparent font-medium"
             >
-              <option value="64k">64 kbps (Siêu nhẹ ~0.48 MB/phút)</option>
-              <option value="96k">96 kbps (Chuẩn Web Truyện ~0.72 MB/phút)</option>
-              <option value="128k">128 kbps (Rõ nét ~0.96 MB/phút)</option>
-              <option value="192k">192 kbps (Studio ~1.44 MB/phút)</option>
+              <option value="64k">{tr('64 kbps (Siêu nhẹ ~0.48 MB/phút)', '64 kbps (Ultra-light ~0.48 MB/min)')}</option>
+              <option value="96k">{tr('96 kbps (Chuẩn Web Truyện ~0.72 MB/phút)', '96 kbps (Web Standard ~0.72 MB/min)')}</option>
+              <option value="128k">{tr('128 kbps (Rõ nét ~0.96 MB/phút)', '128 kbps (Crisp ~0.96 MB/min)')}</option>
+              <option value="192k">{tr('192 kbps (Studio ~1.44 MB/phút)', '192 kbps (Studio ~1.44 MB/min)')}</option>
             </select>
           </div>
 
           <label className="inline-flex items-center gap-1.5 cursor-pointer">
             <input type="checkbox" checked={normalizeLufs} onChange={(e) => setNormalizeLufs(e.target.checked)} />
-            Chuẩn hoá âm lượng đều giữa các chương (-16 LUFS)
+            {tr('Chuẩn hoá âm lượng đều giữa các chương (-16 LUFS)', 'Normalize loudness across chapters (-16 LUFS)')}
           </label>
 
           <label className="inline-flex items-center gap-1.5 cursor-pointer">
             <input type="checkbox" checked={readTitle} onChange={(e) => setReadTitle(e.target.checked)} />
-            Đọc tiêu đề chương (nghỉ {titlePause}s)
+            {tr(`Đọc tiêu đề chương (nghỉ ${titlePause}s)`, `Read chapter title (${titlePause}s pause)`)}
           </label>
         </div>
       </div>
@@ -233,7 +244,10 @@ export const AudiobookView: React.FC<AudiobookViewProps> = ({
         <div className="flex flex-wrap items-center justify-between gap-2">
           <span className="text-xs font-semibold text-slate-700 dark:text-slate-200 flex items-center gap-1.5">
             <Scissors className="w-3.5 h-3.5 text-indigo-500" />
-            Tự động tách chương nhanh (hỗ trợ Chương 1, Hồi 1, Chapter 1, # Tiêu đề, ---)
+            {tr(
+              'Tự động tách chương nhanh (hỗ trợ Chương 1, Hồi 1, Chapter 1, # Tiêu đề, ---)',
+              'Auto-split chapters (supports Chapter 1, Chương 1, # Heading, ---)'
+            )}
           </span>
           <div className="flex items-center gap-2">
             <input
@@ -250,7 +264,7 @@ export const AudiobookView: React.FC<AudiobookViewProps> = ({
               className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 transition"
             >
               <FileUp className="w-3.5 h-3.5" />
-              Nạp nhiều file .txt
+              {tr('Nạp nhiều file .txt', 'Import .txt files')}
             </button>
             <button
               type="button"
@@ -259,7 +273,7 @@ export const AudiobookView: React.FC<AudiobookViewProps> = ({
               className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold bg-indigo-600 hover:bg-indigo-700 text-white disabled:opacity-40 transition"
             >
               <Scissors className="w-3.5 h-3.5" />
-              Tách thành danh sách chương
+              {tr('Tách thành danh sách chương', 'Split into Chapters')}
             </button>
           </div>
         </div>
@@ -267,7 +281,10 @@ export const AudiobookView: React.FC<AudiobookViewProps> = ({
           value={rawPaste}
           onChange={(e) => setRawPaste(e.target.value)}
           rows={3}
-          placeholder="Dán toàn bộ văn bản nhiều chương vào đây rồi bấm 'Tách thành danh sách chương'..."
+          placeholder={tr(
+            "Dán toàn bộ văn bản nhiều chương vào đây rồi bấm 'Tách thành danh sách chương'...",
+            "Paste multi-chapter text here and click 'Split into Chapters'..."
+          )}
           className="w-full p-3 rounded-xl text-xs border border-slate-200 dark:border-slate-800 bg-slate-50/50 dark:bg-slate-900/50 focus:outline-none focus:ring-2 focus:ring-indigo-500/40"
         />
       </div>
@@ -277,19 +294,19 @@ export const AudiobookView: React.FC<AudiobookViewProps> = ({
         <div className="lg:col-span-7 space-y-3">
           <div className="flex items-center justify-between">
             <h3 className="text-sm font-semibold">
-              Danh sách chương ({chapters.length} chương · {totalChars.toLocaleString()} ký tự)
+              {tr('Danh sách chương', 'Chapters')} ({chapters.length} {tr('chương', 'chapters')} · {totalChars.toLocaleString()} {tr('ký tự', 'chars')})
             </h3>
             <button
               type="button"
               onClick={() =>
                 setChapters([
                   ...chapters,
-                  { id: `ch_${Date.now()}`, title: `Chương ${chapters.length + 1}`, text: '' },
+                  { id: `ch_${Date.now()}`, title: `${tr('Chương', 'Chapter')} ${chapters.length + 1}`, text: '' },
                 ])
               }
               className="inline-flex items-center gap-1 text-xs font-semibold text-indigo-600 dark:text-indigo-400 hover:underline"
             >
-              <Plus className="w-3.5 h-3.5" /> Thêm chương
+              <Plus className="w-3.5 h-3.5" /> {tr('Thêm chương', 'Add Chapter')}
             </button>
           </div>
 
@@ -310,7 +327,7 @@ export const AudiobookView: React.FC<AudiobookViewProps> = ({
                   }
                   className="flex-1 text-sm font-semibold bg-transparent focus:outline-none"
                 />
-                <span className="text-[11px] font-mono text-slate-400">{ch.text.length} ký tự</span>
+                <span className="text-[11px] font-mono text-slate-400">{ch.text.length} {tr('ký tự', 'chars')}</span>
                 <button
                   type="button"
                   onClick={() => setChapters(chapters.filter((x) => x.id !== ch.id))}
@@ -325,7 +342,7 @@ export const AudiobookView: React.FC<AudiobookViewProps> = ({
                   setChapters(chapters.map((x) => (x.id === ch.id ? { ...x, text: e.target.value } : x)))
                 }
                 rows={4}
-                placeholder="Nội dung chương..."
+                placeholder={tr('Nội dung chương...', 'Chapter text...')}
                 className="w-full p-2.5 rounded-xl text-xs leading-relaxed border border-slate-200/70 dark:border-slate-800 bg-slate-50/40 dark:bg-slate-900/40 focus:outline-none focus:ring-2 focus:ring-indigo-500/40"
               />
             </div>
@@ -337,9 +354,10 @@ export const AudiobookView: React.FC<AudiobookViewProps> = ({
           <div className="rounded-2xl border border-slate-200/80 dark:border-slate-800 bg-white dark:bg-[#111622] p-5 shadow-xs space-y-4">
             <div className="flex items-center justify-between">
               <div>
-                <h3 className="text-sm font-semibold">Xuất gói MP3 cho Web Truyện</h3>
+                <h3 className="text-sm font-semibold">{tr('Xuất gói MP3 cho Web Truyện', 'Export MP3 Bundle')}</h3>
                 <p className="text-xs text-slate-500 mt-0.5">
-                  Tự động gắn thẻ ID3, chuẩn hoá âm lượng & tạo <code className="font-mono">playlist.json</code>.
+                  {tr('Tự động gắn thẻ ID3, chuẩn hoá âm lượng & tạo', 'Embeds ID3 tags, normalizes loudness & generates')}{' '}
+                  <code className="font-mono">playlist.json</code>.
                 </p>
               </div>
             </div>
@@ -351,7 +369,7 @@ export const AudiobookView: React.FC<AudiobookViewProps> = ({
                 className="w-full py-2.5 rounded-xl text-sm font-semibold bg-rose-600 hover:bg-rose-700 text-white flex items-center justify-center gap-2"
               >
                 <Square className="w-4 h-4 fill-current" />
-                Dừng xuất truyện
+                {tr('Dừng xuất truyện', 'Stop Export')}
               </button>
             ) : (
               <button
@@ -360,7 +378,10 @@ export const AudiobookView: React.FC<AudiobookViewProps> = ({
                 className="w-full py-2.5 rounded-xl text-sm font-semibold bg-indigo-600 hover:bg-indigo-700 text-white shadow-sm flex items-center justify-center gap-2 transition"
               >
                 <BookOpen className="w-4 h-4" />
-                Xuất {chapters.filter((c) => c.text.trim()).length} chương MP3
+                {tr(
+                  `Xuất ${chapters.filter((c) => c.text.trim()).length} chương MP3`,
+                  `Export ${chapters.filter((c) => c.text.trim()).length} MP3 Chapters`
+                )}
               </button>
             )}
 
@@ -385,7 +406,7 @@ export const AudiobookView: React.FC<AudiobookViewProps> = ({
             {bookResult && (
               <div className="p-3.5 rounded-xl bg-emerald-50 dark:bg-emerald-500/10 border border-emerald-200 dark:border-emerald-500/30 space-y-2.5">
                 <div className="text-xs font-semibold text-emerald-800 dark:text-emerald-300">
-                  Sẵn sàng đưa lên Web Truyện Đọc · Tổng {formatDuration(bookResult.total_duration)}
+                  {tr('Sẵn sàng đưa lên Web Truyện Đọc · Tổng', 'Ready for Web Audiobook Player · Total')} {formatDuration(bookResult.total_duration)}
                 </div>
                 <div className="flex flex-wrap gap-2">
                   <a
@@ -394,7 +415,7 @@ export const AudiobookView: React.FC<AudiobookViewProps> = ({
                     className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-semibold bg-emerald-600 hover:bg-emerald-700 text-white transition"
                   >
                     <FileArchive className="w-3.5 h-3.5" />
-                    Tải trọn bộ ZIP (MP3 + playlist.json)
+                    {tr('Tải trọn bộ ZIP (MP3 + playlist.json)', 'Download ZIP (MP3 + playlist.json)')}
                   </a>
                   <a
                     href={bookResult.manifest_url}
@@ -403,7 +424,7 @@ export const AudiobookView: React.FC<AudiobookViewProps> = ({
                     className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-medium bg-white dark:bg-slate-900 border border-emerald-300 dark:border-emerald-700 text-emerald-700 dark:text-emerald-300"
                   >
                     <FileJson className="w-3.5 h-3.5" />
-                    Xem playlist.json
+                    {tr('Xem playlist.json', 'View playlist.json')}
                   </a>
                 </div>
               </div>
@@ -412,7 +433,7 @@ export const AudiobookView: React.FC<AudiobookViewProps> = ({
             {/* Rendered chapters list */}
             {rendered.length > 0 && (
               <div className="space-y-2 pt-2 border-t border-slate-100 dark:border-slate-800">
-                <div className="text-xs font-semibold text-slate-500">Các chương đã xuất ({rendered.length})</div>
+                <div className="text-xs font-semibold text-slate-500">{tr('Các chương đã xuất', 'Exported Chapters')} ({rendered.length})</div>
                 {rendered.map((rc) => (
                   <div
                     key={rc.filename}
@@ -447,7 +468,7 @@ export const AudiobookView: React.FC<AudiobookViewProps> = ({
                       href={rc.url}
                       download={rc.filename}
                       className="p-2 rounded-lg text-slate-500 hover:text-indigo-600 hover:bg-indigo-50 dark:hover:bg-slate-800"
-                      title="Tải MP3 chương này"
+                      title={tr('Tải MP3 chương này', 'Download chapter MP3')}
                     >
                       <Download className="w-4 h-4" />
                     </a>

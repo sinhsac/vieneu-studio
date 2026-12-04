@@ -11,6 +11,7 @@ import {
 } from 'lucide-react';
 import { ActiveTrack } from '../types';
 import { formatDuration } from '../lib/api';
+import { useI18n } from '../lib/i18n';
 
 interface WaveformPlayerProps {
   track: ActiveTrack | null;
@@ -21,6 +22,7 @@ interface WaveformPlayerProps {
 const SPEEDS = [0.75, 1, 1.25, 1.5, 2];
 
 export const WaveformPlayer: React.FC<WaveformPlayerProps> = ({ track, onClose, dark }) => {
+  const { tr } = useI18n();
   const audioRef = useRef<HTMLAudioElement | null>(null);
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const [playing, setPlaying] = useState(false);
@@ -239,21 +241,21 @@ export const WaveformPlayer: React.FC<WaveformPlayerProps> = ({ track, onClose, 
         <div className="flex items-center gap-1.5 shrink-0">
           <button
             onClick={() => seekBy(-5)}
-            title="Lùi 5 giây"
+            title={tr('Lùi 5 giây', 'Rewind 5s')}
             className="p-1.5 rounded-lg text-slate-500 hover:text-slate-900 hover:bg-slate-100 dark:text-slate-400 dark:hover:text-white dark:hover:bg-slate-800 transition"
           >
             <RotateCcw className="w-4 h-4" />
           </button>
           <button
             onClick={togglePlay}
-            title="Phát / Tạm dừng (Phím Space)"
+            title={tr('Phát / Tạm dừng (Phím Space)', 'Play / Pause (Space)')}
             className="w-9 h-9 rounded-full bg-indigo-600 hover:bg-indigo-700 dark:bg-indigo-500 dark:hover:bg-indigo-400 text-white flex items-center justify-center shadow-sm transition active:scale-95"
           >
             {playing ? <Pause className="w-4 h-4 fill-current" /> : <Play className="w-4 h-4 fill-current ml-0.5" />}
           </button>
           <button
             onClick={() => seekBy(5)}
-            title="Tua tới 5 giây"
+            title={tr('Tua tới 5 giây', 'Forward 5s')}
             className="p-1.5 rounded-lg text-slate-500 hover:text-slate-900 hover:bg-slate-100 dark:text-slate-400 dark:hover:text-white dark:hover:bg-slate-800 transition"
           >
             <RotateCw className="w-4 h-4" />
@@ -284,7 +286,7 @@ export const WaveformPlayer: React.FC<WaveformPlayerProps> = ({ track, onClose, 
         <div className="hidden md:flex items-center gap-2 shrink-0">
           <button
             onClick={cycleSpeed}
-            title="Tốc độ phát"
+            title={tr('Tốc độ phát', 'Playback speed')}
             className="px-2 py-1 rounded-md text-xs font-mono font-medium bg-slate-100 hover:bg-slate-200 text-slate-700 dark:bg-slate-800 dark:hover:bg-slate-700 dark:text-slate-200 transition w-12"
           >
             {SPEEDS[speedIdx]}x
@@ -322,14 +324,14 @@ export const WaveformPlayer: React.FC<WaveformPlayerProps> = ({ track, onClose, 
           className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium bg-slate-100 hover:bg-slate-200 text-slate-800 dark:bg-slate-800 dark:hover:bg-slate-700 dark:text-slate-100 transition shrink-0"
         >
           <Download className="w-3.5 h-3.5" />
-          <span className="hidden sm:inline">Tải xuống</span>
+          <span className="hidden sm:inline">{tr('Tải xuống', 'Download')}</span>
         </a>
 
         {onClose && (
           <button
             onClick={onClose}
             className="p-1.5 rounded-lg text-slate-400 hover:text-slate-700 dark:hover:text-slate-200"
-            title="Ẩn trình phát"
+            title={tr('Ẩn trình phát', 'Hide player')}
           >
             <X className="w-4 h-4" />
           </button>

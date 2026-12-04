@@ -28,6 +28,7 @@ import {
 } from 'lucide-react';
 import { DatasetDetail, DatasetSource, SourceSegment } from '../types';
 import { apiJson } from '../lib/api';
+import { useI18n } from '../lib/i18n';
 
 interface AudioSegmentEditorProps {
   datasetId: string | null;
@@ -81,6 +82,7 @@ export const AudioSegmentEditor: React.FC<AudioSegmentEditorProps> = ({
   onDatasetUpdated,
   notify,
 }) => {
+  const { tr } = useI18n();
   const [dark, setDark] = useState<boolean>(() =>
     typeof document !== 'undefined' ? document.documentElement.classList.contains('dark') : false
   );
@@ -423,12 +425,12 @@ export const AudioSegmentEditor: React.FC<AudioSegmentEditorProps> = ({
           )
         );
       } else {
-        notify('Điểm đầu phải nhỏ hơn điểm cuối của đoạn.', 'info');
+        notify(tr('Điểm đầu phải nhỏ hơn điểm cuối của đoạn.', 'Start time must be earlier than end time.'), 'info');
       }
     } else {
       createSegmentAtPlayhead();
     }
-  }, [activeSource, duration, selectedSeg, currentTime, updateSegments, createSegmentAtPlayhead, notify]);
+  }, [activeSource, duration, selectedSeg, currentTime, updateSegments, createSegmentAtPlayhead, notify, tr]);
 
   const setMarkOut = useCallback(() => {
     if (!activeSource || duration <= 0) return;
@@ -442,7 +444,7 @@ export const AudioSegmentEditor: React.FC<AudioSegmentEditorProps> = ({
           )
         );
       } else {
-        notify('Điểm cuối phải lớn hơn điểm đầu của đoạn.', 'info');
+        notify(tr('Điểm cuối phải lớn hơn điểm đầu của đoạn.', 'End time must be later than start time.'), 'info');
       }
     } else {
       const s = clamp(currentTime - 6.0, 0, Math.max(0, currentTime - 0.5));
@@ -456,13 +458,19 @@ export const AudioSegmentEditor: React.FC<AudioSegmentEditorProps> = ({
       updateSegments((prev) => [...prev, seg]);
       setSelectedId(seg.id);
     }
-  }, [activeSource, duration, selectedSeg, currentTime, updateSegments, notify]);
+  }, [activeSource, duration, selectedSeg, currentTime, updateSegments, notify, tr]);
 
   const handleSplitAtPlayhead = useCallback(() => {
     if (!selectedSeg) return;
     const t = currentTime;
     if (t <= selectedSeg.start + 0.3 || t >= selectedSeg.end - 0.3) {
-      notify('Hãy đưa con trỏ phát (Playhead) vào bên trong đoạn đang chọn để tách đôi.', 'info');
+      notify(
+        tr(
+          'Hãy đưa con trỏ phát (Playhead) vào bên trong đoạn đang chọn để tách đôi.',
+          'Place the playhead inside the selected region to split it.'
+        ),
+        'info'
+      );
       return;
     }
     const mid = Number(t.toFixed(3));
@@ -482,8 +490,8 @@ export const AudioSegmentEditor: React.FC<AudioSegmentEditorProps> = ({
       )
     );
     setSelectedId(rightSeg.id);
-    notify('Đã tách đoạn tại vị trí con trỏ!', 'success');
-  }, [selectedSeg, currentTime, updateSegments, notify]);
+    notify(tr('Đã tách đoạn tại vị trí con trỏ!', 'Split segment at playhead!'), 'success');
+  }, [selectedSeg, currentTime, updateSegments, notify, tr]);
 
   const handleMergeWithNext = useCallback(() => {
     if (!selectedSeg || selectedIdx < 0 || selectedIdx >= sortedSegments.length - 1) return;
@@ -504,8 +512,8 @@ export const AudioSegmentEditor: React.FC<AudioSegmentEditorProps> = ({
             : s
         )
     );
-    notify('Đã gộp với đoạn kế tiếp!', 'success');
-  }, [selectedSeg, selectedIdx, sortedSegments, updateSegments, notify]);
+    notify(tr('Đã gộp với đoạn kế tiếp!', 'Merged with next segment!'), 'success');
+  }, [selectedSeg, selectedIdx, sortedSegments, updateSegments, notify, tr]);
 
   const handleDeleteSegment = useCallback(
     (id: string) => {
@@ -538,13 +546,13 @@ export const AudioSegmentEditor: React.FC<AudioSegmentEditorProps> = ({
             : s
         )
       );
-      notify(`Đã cắt gọn khoảng lặng → ${res.duration.toFixed(2)}s`, 'success');
+      notify(tr(`Đã cắt gọn khoảng lặng → ${res.duration.toFixed(2)}s`, `Snapped to speech → ${res.duration.toFixed(2)}s`), 'success');
     } catch (err: any) {
       notify(err.message, 'error');
     } finally {
       setSnapping(false);
     }
-  }, [datasetId, activeSource, selectedSeg, updateSegments, notify]);
+  }, [datasetId, activeSource, selectedSeg, updateSegments, notify, tr]);
 
   const handleNudge = useCallback(
     (field: 'start' | 'end', delta: number) => {
@@ -594,7 +602,13 @@ export const AudioSegmentEditor: React.FC<AudioSegmentEditorProps> = ({
       );
       onDatasetUpdated(res.dataset);
       setActiveSourceId(res.source.id);
-      notify(`Đã nạp "${res.source.orig_name}" (${fmtTime(res.source.duration, false)}) vào bàn cắt!`, 'success');
+      notify(
+        tr(
+          `Đã nạp "${res.source.orig_name}" (${fmtTime(res.source.duration, false)}) vào bàn cắt!`,
+          `Loaded "${res.source.orig_name}" (${fmtTime(res.source.duration, false)}) into slicer!`
+        ),
+        'success'
+      );
     } catch (err: any) {
       notify(err.message, 'error');
     } finally {
@@ -610,7 +624,7 @@ export const AudioSegmentEditor: React.FC<AudioSegmentEditorProps> = ({
         { method: 'DELETE' }
       );
       onDatasetUpdated(res.dataset);
-      notify('Đã xoá file audio gốc khỏi bàn cắt.', 'info');
+      notify(tr('Đã xoá file audio gốc khỏi bàn cắt.', 'Removed source audio from slicer.'), 'info');
     } catch (err: any) {
       notify(err.message, 'error');
     }
@@ -620,7 +634,10 @@ export const AudioSegmentEditor: React.FC<AudioSegmentEditorProps> = ({
     if (!datasetId || !activeSource) return;
     if (segments.some((s) => s.text.trim())) {
       const ok = window.confirm(
-        'Bàn cắt hiện đã có các đoạn đã nhập text. Tự động phát hiện mới sẽ thay thế danh sách đoạn nháp hiện tại. Bạn có chắc muốn tiếp tục?'
+        tr(
+          'Bàn cắt hiện đã có các đoạn đã nhập text. Tự động phát hiện mới sẽ thay thế danh sách đoạn nháp hiện tại. Bạn có chắc muốn tiếp tục?',
+          'Some draft segments already have transcripts. Auto-detection will replace current draft regions. Continue?'
+        )
       );
       if (!ok) return;
     }
@@ -640,7 +657,13 @@ export const AudioSegmentEditor: React.FC<AudioSegmentEditorProps> = ({
       updateSegments(() => res.segments);
       setSelectedId(res.segments[0]?.id || null);
       setShowDetectOpts(false);
-      notify(`Đã phát hiện ${res.count} đoạn nói! Bạn có thể kéo tinh chỉnh ranh giới và gõ text.`, 'success');
+      notify(
+        tr(
+          `Đã phát hiện ${res.count} đoạn nói! Bạn có thể kéo tinh chỉnh ranh giới và gõ text.`,
+          `Detected ${res.count} speech regions! Drag handles to refine cuts and type transcripts.`
+        ),
+        'success'
+      );
     } catch (err: any) {
       notify(err.message, 'error');
     } finally {
@@ -673,7 +696,13 @@ export const AudioSegmentEditor: React.FC<AudioSegmentEditorProps> = ({
         )
       );
       onDatasetUpdated(res.dataset);
-      notify(`Đã cắt & đưa ${res.added_count} clip vào Dataset Fine-tune!`, 'success');
+      notify(
+        tr(
+          `Đã cắt & đưa ${res.added_count} clip vào Dataset Fine-tune!`,
+          `Sliced & added ${res.added_count} clip(s) to Fine-Tune Dataset!`
+        ),
+        'success'
+      );
     } catch (err: any) {
       notify(err.message, 'error');
     } finally {
@@ -1327,7 +1356,9 @@ export const AudioSegmentEditor: React.FC<AudioSegmentEditorProps> = ({
             className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-semibold bg-indigo-600 hover:bg-indigo-700 text-white shadow-xs transition disabled:opacity-50"
           >
             {uploading ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Upload className="w-3.5 h-3.5" />}
-            {uploading ? 'Đang nạp & phân tích sóng âm...' : 'Tải file Audio / Video lên bàn cắt'}
+            {uploading
+              ? tr('Đang nạp & phân tích sóng âm...', 'Loading & analyzing waveform...')
+              : tr('Tải file Audio / Video lên bàn cắt', 'Load Audio / Video into Slicer')}
           </button>
 
           {sources.length > 0 && (
@@ -1357,7 +1388,7 @@ export const AudioSegmentEditor: React.FC<AudioSegmentEditorProps> = ({
                     <button
                       type="button"
                       onClick={() => handleDeleteSource(src.id)}
-                      title="Xoá file nguồn này"
+                      title={tr('Xoá file nguồn này', 'Remove this source file')}
                       className="p-0.5 rounded hover:text-rose-500 opacity-60 hover:opacity-100"
                     >
                       <Trash2 className="w-3 h-3" />
@@ -1373,12 +1404,12 @@ export const AudioSegmentEditor: React.FC<AudioSegmentEditorProps> = ({
           <div className="flex items-center gap-2 text-[11px] text-slate-400">
             {saveState === 'saving' && (
               <span className="inline-flex items-center gap-1 text-amber-500">
-                <Loader2 className="w-3 h-3 animate-spin" /> Đang lưu nháp...
+                <Loader2 className="w-3 h-3 animate-spin" /> {tr('Đang lưu nháp...', 'Saving draft...')}
               </span>
             )}
             {saveState === 'saved' && (
               <span className="inline-flex items-center gap-1 text-emerald-500">
-                <Check className="w-3 h-3" /> Đã lưu nháp
+                <Check className="w-3 h-3" /> {tr('Đã lưu nháp', 'Draft saved')}
               </span>
             )}
             <button
@@ -1390,7 +1421,7 @@ export const AudioSegmentEditor: React.FC<AudioSegmentEditorProps> = ({
                   : 'border-slate-200 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800'
               }`}
             >
-              <Keyboard className="w-3.5 h-3.5" /> Phím tắt
+              <Keyboard className="w-3.5 h-3.5" /> {tr('Phím tắt', 'Shortcuts')}
             </button>
           </div>
         )}
@@ -1399,14 +1430,14 @@ export const AudioSegmentEditor: React.FC<AudioSegmentEditorProps> = ({
       {/* Shortcuts Cheat Sheet */}
       {showShortcuts && (
         <div className="rounded-xl border border-indigo-200/70 dark:border-indigo-500/30 bg-indigo-50/50 dark:bg-indigo-500/10 p-3 text-[11px] grid grid-cols-2 sm:grid-cols-4 gap-2 text-slate-700 dark:text-slate-300">
-          <div><kbd className="px-1.5 py-0.5 rounded bg-white dark:bg-slate-800 border font-mono">Space</kbd> Phát / Tạm dừng</div>
-          <div><kbd className="px-1.5 py-0.5 rounded bg-white dark:bg-slate-800 border font-mono">R</kbd> Nghe lại đoạn chọn</div>
-          <div><kbd className="px-1.5 py-0.5 rounded bg-white dark:bg-slate-800 border font-mono">L</kbd> Bật/Tắt lặp đoạn</div>
-          <div><kbd className="px-1.5 py-0.5 rounded bg-white dark:bg-slate-800 border font-mono">S</kbd> Tách đôi tại con trỏ</div>
-          <div><kbd className="px-1.5 py-0.5 rounded bg-white dark:bg-slate-800 border font-mono">[</kbd> / <kbd className="px-1.5 py-0.5 rounded bg-white dark:bg-slate-800 border font-mono">]</kbd> Đặt đầu / cuối đoạn</div>
-          <div><kbd className="px-1.5 py-0.5 rounded bg-white dark:bg-slate-800 border font-mono">Ctrl+Space</kbd> Nghe lại khi đang gõ</div>
-          <div><kbd className="px-1.5 py-0.5 rounded bg-white dark:bg-slate-800 border font-mono">Ctrl+Enter</kbd> Sang đoạn kế & phát</div>
-          <div><kbd className="px-1.5 py-0.5 rounded bg-white dark:bg-slate-800 border font-mono">Alt+←/→</kbd> Tua ±1s khi đang gõ</div>
+          <div><kbd className="px-1.5 py-0.5 rounded bg-white dark:bg-slate-800 border font-mono">Space</kbd> {tr('Phát / Tạm dừng', 'Play / Pause')}</div>
+          <div><kbd className="px-1.5 py-0.5 rounded bg-white dark:bg-slate-800 border font-mono">R</kbd> {tr('Nghe lại đoạn chọn', 'Replay selection')}</div>
+          <div><kbd className="px-1.5 py-0.5 rounded bg-white dark:bg-slate-800 border font-mono">L</kbd> {tr('Bật/Tắt lặp đoạn', 'Toggle region loop')}</div>
+          <div><kbd className="px-1.5 py-0.5 rounded bg-white dark:bg-slate-800 border font-mono">S</kbd> {tr('Tách đôi tại con trỏ', 'Split at playhead')}</div>
+          <div><kbd className="px-1.5 py-0.5 rounded bg-white dark:bg-slate-800 border font-mono">[</kbd> / <kbd className="px-1.5 py-0.5 rounded bg-white dark:bg-slate-800 border font-mono">]</kbd> {tr('Đặt đầu / cuối đoạn', 'Set start / end')}</div>
+          <div><kbd className="px-1.5 py-0.5 rounded bg-white dark:bg-slate-800 border font-mono">Ctrl+Space</kbd> {tr('Nghe lại khi đang gõ', 'Replay while typing')}</div>
+          <div><kbd className="px-1.5 py-0.5 rounded bg-white dark:bg-slate-800 border font-mono">Ctrl+Enter</kbd> {tr('Sang đoạn kế & phát', 'Next segment & play')}</div>
+          <div><kbd className="px-1.5 py-0.5 rounded bg-white dark:bg-slate-800 border font-mono">Alt+←/→</kbd> {tr('Tua ±1s khi đang gõ', 'Seek ±1s while typing')}</div>
         </div>
       )}
 
@@ -1435,10 +1466,16 @@ export const AudioSegmentEditor: React.FC<AudioSegmentEditorProps> = ({
             {uploading ? <Loader2 className="w-6 h-6 animate-spin" /> : <Scissors className="w-6 h-6" />}
           </div>
           <div className="text-sm font-semibold">
-            Kéo thả hoặc chọn file Audio / Video có sẵn để biên tập & cắt đoạn Fine-tune
+            {tr(
+              'Kéo thả hoặc chọn file Audio / Video có sẵn để biên tập & cắt đoạn Fine-tune',
+              'Drag & drop or choose an existing Audio / Video file to slice & transcribe for Fine-tuning'
+            )}
           </div>
           <p className="text-xs text-slate-500 max-w-xl mx-auto">
-            Hỗ trợ <code className="font-mono">.wav, .mp3, .m4a, .flac, .ogg, .mp4</code>. Kéo trực tiếp trên sóng âm để tạo đoạn 3–15s, tự động phát hiện câu nói, nghe lặp đoạn tốc độ chậm và gõ text chuẩn kèm kiểm tra phiên âm G2P tức thì.
+            {tr(
+              'Hỗ trợ .wav, .mp3, .m4a, .flac, .ogg, .mp4. Kéo trực tiếp trên sóng âm để tạo đoạn 3–15s, tự động phát hiện câu nói, nghe lặp đoạn tốc độ chậm và gõ text chuẩn kèm kiểm tra phiên âm G2P tức thì.',
+              'Supports .wav, .mp3, .m4a, .flac, .ogg, .mp4. Drag directly on the waveform to create 3–15s clips, auto-detect speech, loop at slow speed, and type transcripts with live G2P phoneme checks.'
+            )}
           </p>
         </div>
       ) : (
@@ -1450,7 +1487,7 @@ export const AudioSegmentEditor: React.FC<AudioSegmentEditorProps> = ({
               <button
                 type="button"
                 onClick={togglePlay}
-                title="Phát / Tạm dừng (Space)"
+                title={tr('Phát / Tạm dừng (Space)', 'Play / Pause (Space)')}
                 className="w-9 h-9 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white flex items-center justify-center shadow-xs transition active:scale-95"
               >
                 {playing ? <Pause className="w-4 h-4 fill-current" /> : <Play className="w-4 h-4 fill-current ml-0.5" />}
@@ -1459,16 +1496,16 @@ export const AudioSegmentEditor: React.FC<AudioSegmentEditorProps> = ({
                 type="button"
                 disabled={!selectedSeg}
                 onClick={() => selectedSeg && playSegment(selectedSeg)}
-                title="Nghe đoạn đang chọn (R)"
+                title={tr('Nghe đoạn đang chọn (R)', 'Play selected segment (R)')}
                 className="inline-flex items-center gap-1 px-2.5 py-2 rounded-xl text-xs font-semibold border border-slate-200 dark:border-slate-700 bg-white dark:bg-[#111622] hover:border-indigo-400 disabled:opacity-40"
               >
                 <RotateCcw className="w-3.5 h-3.5 text-indigo-500" />
-                Nghe đoạn
+                {tr('Nghe đoạn', 'Play Region')}
               </button>
               <button
                 type="button"
                 onClick={() => setLoopRegion((v) => !v)}
-                title="Lặp lại đoạn đang chọn (L)"
+                title={tr('Lặp lại đoạn đang chọn (L)', 'Loop selected segment (L)')}
                 className={`inline-flex items-center gap-1 px-2.5 py-2 rounded-xl text-xs font-semibold border transition ${
                   loopRegion
                     ? 'border-indigo-500 bg-indigo-600 text-white'
@@ -1476,12 +1513,12 @@ export const AudioSegmentEditor: React.FC<AudioSegmentEditorProps> = ({
                 }`}
               >
                 <Repeat className="w-3.5 h-3.5" />
-                Lặp
+                {tr('Lặp', 'Loop')}
               </button>
               <button
                 type="button"
                 onClick={() => setSpeedIdx((i) => (i + 1) % SPEEDS.length)}
-                title="Đổi tốc độ phát (hữu ích khi gõ lời thoại)"
+                title={tr('Đổi tốc độ phát (hữu ích khi gõ lời thoại)', 'Change playback speed (great for transcribing)')}
                 className="px-2.5 py-2 rounded-xl text-xs font-mono font-semibold border border-slate-200 dark:border-slate-700 bg-white dark:bg-[#111622] hover:bg-slate-100 dark:hover:bg-slate-800 w-14 text-center"
               >
                 {SPEEDS[speedIdx]}x
@@ -1497,41 +1534,41 @@ export const AudioSegmentEditor: React.FC<AudioSegmentEditorProps> = ({
               <button
                 type="button"
                 onClick={createSegmentAtPlayhead}
-                title="Tạo đoạn mới tại vị trí con trỏ"
+                title={tr('Tạo đoạn mới tại vị trí con trỏ', 'Create new segment at playhead')}
                 className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl text-xs font-medium border border-slate-200 dark:border-slate-700 bg-white dark:bg-[#111622] hover:border-indigo-400"
               >
-                <Plus className="w-3.5 h-3.5 text-indigo-500" /> Tạo đoạn
+                <Plus className="w-3.5 h-3.5 text-indigo-500" /> {tr('Tạo đoạn', 'New Region')}
               </button>
               <button
                 type="button"
                 onClick={setMarkIn}
-                title="Đặt điểm đầu = Playhead ([)"
+                title={tr('Đặt điểm đầu = Playhead ([)', 'Set start to playhead ([)')}
                 className="px-2.5 py-1.5 rounded-xl text-xs font-mono font-semibold border border-slate-200 dark:border-slate-700 bg-white dark:bg-[#111622] hover:border-indigo-400"
               >
-                [ Đầu
+                {tr('[ Đầu', '[ In')}
               </button>
               <button
                 type="button"
                 onClick={setMarkOut}
-                title="Đặt điểm cuối = Playhead (])"
+                title={tr('Đặt điểm cuối = Playhead (])', 'Set end to playhead (])')}
                 className="px-2.5 py-1.5 rounded-xl text-xs font-mono font-semibold border border-slate-200 dark:border-slate-700 bg-white dark:bg-[#111622] hover:border-indigo-400"
               >
-                Cuối ]
+                {tr('Cuối ]', 'Out ]')}
               </button>
               <button
                 type="button"
                 disabled={!selectedSeg}
                 onClick={handleSplitAtPlayhead}
-                title="Tách đôi đoạn đang chọn tại con trỏ (S)"
+                title={tr('Tách đôi đoạn đang chọn tại con trỏ (S)', 'Split selected region at playhead (S)')}
                 className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl text-xs font-medium border border-slate-200 dark:border-slate-700 bg-white dark:bg-[#111622] hover:border-indigo-400 disabled:opacity-40"
               >
-                <Scissors className="w-3.5 h-3.5 text-amber-500" /> Tách
+                <Scissors className="w-3.5 h-3.5 text-amber-500" /> {tr('Tách', 'Split')}
               </button>
               <button
                 type="button"
                 disabled={!undoStack.length}
                 onClick={handleUndo}
-                title="Hoàn tác (Ctrl+Z)"
+                title={tr('Hoàn tác (Ctrl+Z)', 'Undo (Ctrl+Z)')}
                 className="p-1.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-[#111622] hover:bg-slate-100 dark:hover:bg-slate-800 disabled:opacity-35"
               >
                 <Undo2 className="w-3.5 h-3.5" />
@@ -1548,7 +1585,7 @@ export const AudioSegmentEditor: React.FC<AudioSegmentEditorProps> = ({
                 }`}
               >
                 <Sparkles className="w-3.5 h-3.5" />
-                Tự phát hiện câu nói
+                {tr('Tự phát hiện câu nói', 'Auto-Detect Speech')}
               </button>
             </div>
 
@@ -1557,7 +1594,7 @@ export const AudioSegmentEditor: React.FC<AudioSegmentEditorProps> = ({
               <button
                 type="button"
                 onClick={() => setZoomAt(zoom / 1.5)}
-                title="Thu nhỏ sóng âm"
+                title={tr('Thu nhỏ sóng âm', 'Zoom out')}
                 className="p-1.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-[#111622] hover:bg-slate-100 dark:hover:bg-slate-800"
               >
                 <ZoomOut className="w-3.5 h-3.5" />
@@ -1574,7 +1611,7 @@ export const AudioSegmentEditor: React.FC<AudioSegmentEditorProps> = ({
               <button
                 type="button"
                 onClick={() => setZoomAt(zoom * 1.5)}
-                title="Phóng to sóng âm"
+                title={tr('Phóng to sóng âm', 'Zoom in')}
                 className="p-1.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-[#111622] hover:bg-slate-100 dark:hover:bg-slate-800"
               >
                 <ZoomIn className="w-3.5 h-3.5" />
@@ -1590,7 +1627,10 @@ export const AudioSegmentEditor: React.FC<AudioSegmentEditorProps> = ({
             <div className="rounded-2xl border border-indigo-200/80 dark:border-indigo-500/30 bg-indigo-50/50 dark:bg-indigo-500/10 p-4 space-y-3">
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <div className="text-xs font-semibold text-indigo-800 dark:text-indigo-200">
-                  Tự động gợi ý vùng cắt theo khoảng lặng (sau đó bạn có thể kéo chỉnh từng mốc trên sóng âm)
+                  {tr(
+                    'Tự động gợi ý vùng cắt theo khoảng lặng (sau đó bạn có thể kéo chỉnh từng mốc trên sóng âm)',
+                    'Auto-suggest speech regions by silence (you can freely drag & refine every handle afterward)'
+                  )}
                 </div>
                 <button
                   type="button"
@@ -1599,13 +1639,13 @@ export const AudioSegmentEditor: React.FC<AudioSegmentEditorProps> = ({
                   className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl text-xs font-semibold bg-indigo-600 hover:bg-indigo-700 text-white disabled:opacity-50"
                 >
                   {detecting ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Sparkles className="w-3.5 h-3.5" />}
-                  {detecting ? 'Đang quét giọng nói...' : 'Chạy phát hiện ngay'}
+                  {detecting ? tr('Đang quét giọng nói...', 'Scanning speech...') : tr('Chạy phát hiện ngay', 'Run Detection')}
                 </button>
               </div>
               <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 text-xs">
                 <div>
                   <div className="flex justify-between mb-1">
-                    <span>Độ dài tối thiểu</span>
+                    <span>{tr('Độ dài tối thiểu', 'Min duration')}</span>
                     <span className="font-mono font-semibold">{detectMinSec}s</span>
                   </div>
                   <input
@@ -1620,7 +1660,7 @@ export const AudioSegmentEditor: React.FC<AudioSegmentEditorProps> = ({
                 </div>
                 <div>
                   <div className="flex justify-between mb-1">
-                    <span>Độ dài tối đa</span>
+                    <span>{tr('Độ dài tối đa', 'Max duration')}</span>
                     <span className="font-mono font-semibold">{detectMaxSec}s</span>
                   </div>
                   <input
@@ -1635,7 +1675,7 @@ export const AudioSegmentEditor: React.FC<AudioSegmentEditorProps> = ({
                 </div>
                 <div>
                   <div className="flex justify-between mb-1">
-                    <span>Ngưỡng im lặng</span>
+                    <span>{tr('Ngưỡng im lặng', 'Silence threshold')}</span>
                     <span className="font-mono font-semibold">-{detectSilenceDb} dB</span>
                   </div>
                   <input
@@ -1675,7 +1715,7 @@ export const AudioSegmentEditor: React.FC<AudioSegmentEditorProps> = ({
                 }
               }}
               className="block w-full h-[34px] cursor-pointer border-b border-slate-200 dark:border-slate-800"
-              title="Tổng quan toàn bộ file — kéo để di chuyển khung nhìn"
+              title={tr('Tổng quan toàn bộ file — kéo để di chuyển khung nhìn', 'Full audio overview — drag to pan viewport')}
             />
 
             {/* Main Interactive Waveform */}
@@ -1696,11 +1736,14 @@ export const AudioSegmentEditor: React.FC<AudioSegmentEditorProps> = ({
             {/* Subtle Helper Footer */}
             <div className="px-3 py-1.5 bg-slate-50 dark:bg-[#0E131F] border-t border-slate-200/80 dark:border-slate-800 flex flex-wrap items-center justify-between gap-2 text-[11px] text-slate-500">
               <span>
-                💡 Kéo trên vùng trống để <strong>tạo đoạn mới</strong> · Kéo 2 mép để <strong>tinh chỉnh</strong> · Nháy đúp đoạn để <strong>nghe ngay</strong> · <code className="font-mono">Ctrl+Cuộn</code> để Zoom
+                {tr(
+                  '💡 Kéo trên vùng trống để tạo đoạn mới · Kéo 2 mép để tinh chỉnh · Nháy đúp đoạn để nghe ngay · Ctrl+Cuộn để Zoom',
+                  '💡 Drag empty space to create region · Drag edges to trim · Double-click region to play · Ctrl+Scroll to zoom'
+                )}
               </span>
               {hoverTime !== null && (
                 <span className="font-mono text-indigo-600 dark:text-indigo-400">
-                  Con trỏ: {fmtTime(hoverTime)}
+                  {tr('Con trỏ', 'Cursor')}: {fmtTime(hoverTime)}
                 </span>
               )}
             </div>
@@ -1713,10 +1756,12 @@ export const AudioSegmentEditor: React.FC<AudioSegmentEditorProps> = ({
               {!selectedSeg ? (
                 <div className="py-10 text-center space-y-2 text-xs text-slate-400">
                   <Scissors className="w-7 h-7 mx-auto opacity-40" />
-                  <p>Chưa chọn đoạn nào.</p>
+                  <p>{tr('Chưa chọn đoạn nào.', 'No segment selected.')}</p>
                   <p>
-                    Hãy <strong>kéo chuột trên sóng âm</strong> phía trên để tạo đoạn cắt (3–15s), hoặc bấm{' '}
-                    <strong>“Tự phát hiện câu nói”</strong> để gợi ý nhanh toàn bộ file.
+                    {tr(
+                      'Hãy kéo chuột trên sóng âm phía trên để tạo đoạn cắt (3–15s), hoặc bấm “Tự phát hiện câu nói” để gợi ý nhanh toàn bộ file.',
+                      'Drag on the waveform above to create a 3–15s segment, or click “Auto-Detect Speech” to scan the whole file.'
+                    )}
                   </p>
                 </div>
               ) : (
@@ -1725,7 +1770,7 @@ export const AudioSegmentEditor: React.FC<AudioSegmentEditorProps> = ({
                   <div className="flex flex-wrap items-center justify-between gap-2">
                     <div className="flex items-center gap-2 flex-wrap">
                       <span className="px-2.5 py-1 rounded-lg bg-indigo-600 text-white text-xs font-mono font-bold">
-                        Đoạn #{selectedIdx + 1} / {sortedSegments.length}
+                        {tr('Đoạn', 'Seg')} #{selectedIdx + 1} / {sortedSegments.length}
                       </span>
                       <span
                         className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-lg text-xs font-mono font-semibold ${
@@ -1736,12 +1781,12 @@ export const AudioSegmentEditor: React.FC<AudioSegmentEditorProps> = ({
                       >
                         {selDurValid ? <CheckCircle2 className="w-3.5 h-3.5" /> : <XCircle className="w-3.5 h-3.5" />}
                         {selDur.toFixed(2)}s
-                        {selDur < MIN_FINETUNE_SEC && ' (Quá ngắn <3s)'}
-                        {selDur > MAX_FINETUNE_SEC && ' (Quá dài >15s)'}
+                        {selDur < MIN_FINETUNE_SEC && tr(' (Quá ngắn <3s)', ' (Too short <3s)')}
+                        {selDur > MAX_FINETUNE_SEC && tr(' (Quá dài >15s)', ' (Too long >15s)')}
                       </span>
                       {selectedSeg.exported_clip_id && (
                         <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-lg text-[11px] font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200 dark:bg-emerald-500/10 dark:border-emerald-500/30 dark:text-emerald-300">
-                          <Check className="w-3 h-3" /> Đã đưa vào Dataset
+                          <Check className="w-3 h-3" /> {tr('Đã đưa vào Dataset', 'In Dataset')}
                         </span>
                       )}
                     </div>
@@ -1757,7 +1802,7 @@ export const AudioSegmentEditor: React.FC<AudioSegmentEditorProps> = ({
                             playSegment(prev);
                           }
                         }}
-                        title="Đoạn trước"
+                        title={tr('Đoạn trước', 'Previous segment')}
                         className="p-1.5 rounded-lg border border-slate-200 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800 disabled:opacity-35"
                       >
                         <SkipBack className="w-3.5 h-3.5" />
@@ -1772,7 +1817,7 @@ export const AudioSegmentEditor: React.FC<AudioSegmentEditorProps> = ({
                             playSegment(next);
                           }
                         }}
-                        title="Đoạn tiếp theo & phát"
+                        title={tr('Đoạn tiếp theo & phát', 'Next segment & play')}
                         className="p-1.5 rounded-lg border border-slate-200 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800 disabled:opacity-35"
                       >
                         <SkipForward className="w-3.5 h-3.5" />
@@ -1783,7 +1828,7 @@ export const AudioSegmentEditor: React.FC<AudioSegmentEditorProps> = ({
                   {/* Precision Start / End Fine-Tuner */}
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 text-xs">
                     <div className="p-2.5 rounded-xl bg-slate-50 dark:bg-slate-900/70 border border-slate-200/70 dark:border-slate-800 flex items-center justify-between gap-2">
-                      <span className="text-slate-500 font-medium">Bắt đầu</span>
+                      <span className="text-slate-500 font-medium">{tr('Bắt đầu', 'Start')}</span>
                       <div className="flex items-center gap-1">
                         <button
                           type="button"
@@ -1821,7 +1866,7 @@ export const AudioSegmentEditor: React.FC<AudioSegmentEditorProps> = ({
                     </div>
 
                     <div className="p-2.5 rounded-xl bg-slate-50 dark:bg-slate-900/70 border border-slate-200/70 dark:border-slate-800 flex items-center justify-between gap-2">
-                      <span className="text-slate-500 font-medium">Kết thúc</span>
+                      <span className="text-slate-500 font-medium">{tr('Kết thúc', 'End')}</span>
                       <div className="flex items-center gap-1">
                         <button
                           type="button"
@@ -1865,18 +1910,18 @@ export const AudioSegmentEditor: React.FC<AudioSegmentEditorProps> = ({
                       type="button"
                       disabled={snapping}
                       onClick={handleSnapSelected}
-                      title="Tự động ôm sát giọng nói, bỏ khoảng lặng thừa ở 2 đầu đoạn này"
+                      title={tr('Tự động ôm sát giọng nói, bỏ khoảng lặng thừa ở 2 đầu đoạn này', 'Tighten region boundaries to speech, removing edge silence')}
                       className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg font-medium border border-slate-200 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-800"
                     >
                       {snapping ? <Loader2 className="w-3 h-3 animate-spin" /> : <Magnet className="w-3 h-3 text-indigo-500" />}
-                      Gọn khoảng lặng
+                      {tr('Gọn khoảng lặng', 'Snap Silence')}
                     </button>
                     <button
                       type="button"
                       onClick={handleSplitAtPlayhead}
                       className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg font-medium border border-slate-200 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-800"
                     >
-                      <Scissors className="w-3 h-3 text-amber-500" /> Tách tại Playhead
+                      <Scissors className="w-3 h-3 text-amber-500" /> {tr('Tách tại Playhead', 'Split at Playhead')}
                     </button>
                     <button
                       type="button"
@@ -1884,7 +1929,7 @@ export const AudioSegmentEditor: React.FC<AudioSegmentEditorProps> = ({
                       onClick={handleMergeWithNext}
                       className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg font-medium border border-slate-200 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-800 disabled:opacity-35"
                     >
-                      <Combine className="w-3 h-3 text-emerald-500" /> Gộp đoạn kế
+                      <Combine className="w-3 h-3 text-emerald-500" /> {tr('Gộp đoạn kế', 'Merge Next')}
                     </button>
                     <div className="flex-1" />
                     <button
@@ -1892,7 +1937,7 @@ export const AudioSegmentEditor: React.FC<AudioSegmentEditorProps> = ({
                       onClick={() => handleDeleteSegment(selectedSeg.id)}
                       className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg font-medium text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-500/15"
                     >
-                      <Trash2 className="w-3 h-3" /> Xoá đoạn
+                      <Trash2 className="w-3 h-3" /> {tr('Xoá đoạn', 'Delete')}
                     </button>
                   </div>
 
@@ -1900,11 +1945,11 @@ export const AudioSegmentEditor: React.FC<AudioSegmentEditorProps> = ({
                   <div className="space-y-1.5">
                     <div className="flex items-center justify-between text-xs">
                       <label className="font-semibold text-slate-700 dark:text-slate-200">
-                        Lời thoại (Transcript) chuẩn Fine-tune
+                        {tr('Lời thoại (Transcript) chuẩn Fine-tune', 'Transcript for Fine-Tuning')}
                       </label>
                       <span className="text-[11px] font-mono text-slate-400">
-                        {selWordCount} từ · {selectedSeg.text.trim().length} ký tự
-                        {selDur > 0 && selWordCount > 0 ? ` · ${(selWordCount / selDur).toFixed(1)} từ/s` : ''}
+                        {selWordCount} {tr('từ', 'words')} · {selectedSeg.text.trim().length} {tr('ký tự', 'chars')}
+                        {selDur > 0 && selWordCount > 0 ? ` · ${(selWordCount / selDur).toFixed(1)} ${tr('từ/s', 'w/s')}` : ''}
                       </span>
                     </div>
                     <textarea
@@ -1921,7 +1966,10 @@ export const AudioSegmentEditor: React.FC<AudioSegmentEditorProps> = ({
                           false
                         );
                       }}
-                      placeholder="Gõ chính xác lời thoại (đầy đủ dấu câu phẩy, chấm, chấm hỏi)... Bấm Ctrl+Space để nghe lại đoạn này, Ctrl+Enter để sang đoạn kế!"
+                      placeholder={tr(
+                        'Gõ chính xác lời thoại (đầy đủ dấu câu phẩy, chấm, chấm hỏi)... Bấm Ctrl+Space để nghe lại đoạn này, Ctrl+Enter để sang đoạn kế!',
+                        'Type exact transcript with full punctuation... Press Ctrl+Space to replay, Ctrl+Enter to jump to the next segment!'
+                      )}
                       className="w-full p-3 rounded-xl text-sm border border-slate-200 dark:border-slate-700 bg-slate-50/70 dark:bg-slate-900/70 focus:outline-none focus:ring-2 focus:ring-indigo-500/40 leading-relaxed"
                     />
 
@@ -1952,7 +2000,7 @@ export const AudioSegmentEditor: React.FC<AudioSegmentEditorProps> = ({
                       className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-semibold border border-slate-200 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-800"
                     >
                       <Play className="w-3.5 h-3.5 text-indigo-500 fill-current" />
-                      Nghe lại đoạn (Ctrl+Space)
+                      {tr('Nghe lại đoạn (Ctrl+Space)', 'Replay Region (Ctrl+Space)')}
                     </button>
 
                     <button
@@ -1962,7 +2010,9 @@ export const AudioSegmentEditor: React.FC<AudioSegmentEditorProps> = ({
                       className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl text-xs font-semibold bg-indigo-600 hover:bg-indigo-700 text-white shadow-xs disabled:opacity-40"
                     >
                       {committing ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Save className="w-3.5 h-3.5" />}
-                      {selectedSeg.exported_clip_id ? 'Xuất lại đoạn này vào Dataset' : 'Đưa đoạn này vào Dataset'}
+                      {selectedSeg.exported_clip_id
+                        ? tr('Xuất lại đoạn này vào Dataset', 'Re-export to Dataset')
+                        : tr('Đưa đoạn này vào Dataset', 'Add Segment to Dataset')}
                     </button>
                   </div>
                 </>
@@ -1975,24 +2025,24 @@ export const AudioSegmentEditor: React.FC<AudioSegmentEditorProps> = ({
                 <div className="flex items-center justify-between">
                   <div>
                     <div className="text-xs font-bold">
-                      Danh sách đoạn cắt ({summary.total})
+                      {tr('Danh sách đoạn cắt', 'Segments')} ({summary.total})
                     </div>
                     <div className="text-[11px] text-slate-400">
-                      {summary.validDur} đạt chuẩn 3–15s · {summary.readyWithText} đã có text · Tổng {fmtTime(summary.totalDur, false)}
+                      {summary.validDur} {tr('đạt chuẩn 3–15s', 'valid 3–15s')} · {summary.readyWithText} {tr('đã có text', 'transcribed')} · {tr('Tổng', 'Total')} {fmtTime(summary.totalDur, false)}
                     </div>
                   </div>
                   {sortedSegments.length > 0 && (
                     <button
                       type="button"
                       onClick={() => {
-                        if (window.confirm('Xoá toàn bộ các đoạn nháp trên bàn cắt này?')) {
+                        if (window.confirm(tr('Xoá toàn bộ các đoạn nháp trên bàn cắt này?', 'Clear all draft segments on this timeline?'))) {
                           updateSegments(() => []);
                           setSelectedId(null);
                         }
                       }}
                       className="text-[11px] text-slate-400 hover:text-rose-500"
                     >
-                      Xoá tất cả
+                      {tr('Xoá tất cả', 'Clear all')}
                     </button>
                   )}
                 </div>
@@ -2001,7 +2051,7 @@ export const AudioSegmentEditor: React.FC<AudioSegmentEditorProps> = ({
                 <div className="max-h-[260px] overflow-y-auto space-y-1.5 pr-1">
                   {sortedSegments.length === 0 ? (
                     <div className="py-8 text-center text-xs text-slate-400">
-                      Chưa có đoạn cắt nào.
+                      {tr('Chưa có đoạn cắt nào.', 'No segments yet.')}
                     </div>
                   ) : (
                     sortedSegments.map((seg, idx) => {
@@ -2028,7 +2078,7 @@ export const AudioSegmentEditor: React.FC<AudioSegmentEditorProps> = ({
                               setSelectedId(seg.id);
                               playSegment(seg);
                             }}
-                            title="Nghe đoạn này"
+                            title={tr('Nghe đoạn này', 'Play this segment')}
                             className="w-6 h-6 mt-0.5 rounded-full bg-indigo-600/90 hover:bg-indigo-700 text-white flex items-center justify-center shrink-0"
                           >
                             <Play className="w-3 h-3 fill-current ml-0.5" />
@@ -2057,7 +2107,7 @@ export const AudioSegmentEditor: React.FC<AudioSegmentEditorProps> = ({
                               {seg.text.trim() ? (
                                 seg.text
                               ) : (
-                                <span className="italic text-amber-500/90">Chưa nhập lời thoại...</span>
+                                <span className="italic text-amber-500/90">{tr('Chưa nhập lời thoại...', 'Missing transcript...')}</span>
                               )}
                             </div>
                           </div>
@@ -2069,7 +2119,7 @@ export const AudioSegmentEditor: React.FC<AudioSegmentEditorProps> = ({
                               handleDeleteSegment(seg.id);
                             }}
                             className="p-1 rounded text-slate-400 opacity-0 group-hover:opacity-100 hover:text-rose-500 transition"
-                            title="Xoá đoạn"
+                            title={tr('Xoá đoạn', 'Delete segment')}
                           >
                             <Trash2 className="w-3.5 h-3.5" />
                           </button>
@@ -2089,7 +2139,7 @@ export const AudioSegmentEditor: React.FC<AudioSegmentEditorProps> = ({
                       checked={commitAutoDenoise}
                       onChange={(e) => setCommitAutoDenoise(e.target.checked)}
                     />
-                    <Wand2 className="w-3 h-3 text-emerald-500" /> Lọc nhiễu AI
+                    <Wand2 className="w-3 h-3 text-emerald-500" /> {tr('Lọc nhiễu AI', 'AI Denoise')}
                   </label>
                   <label className="inline-flex items-center gap-1.5 cursor-pointer">
                     <input
@@ -2097,7 +2147,7 @@ export const AudioSegmentEditor: React.FC<AudioSegmentEditorProps> = ({
                       checked={commitAutoTrim}
                       onChange={(e) => setCommitAutoTrim(e.target.checked)}
                     />
-                    Cắt lặng thêm
+                    {tr('Cắt lặng thêm', 'Extra trim')}
                   </label>
                   <label className="inline-flex items-center gap-1.5 cursor-pointer">
                     <input
@@ -2105,7 +2155,7 @@ export const AudioSegmentEditor: React.FC<AudioSegmentEditorProps> = ({
                       checked={commitIncludeEmptyText}
                       onChange={(e) => setCommitIncludeEmptyText(e.target.checked)}
                     />
-                    Gồm đoạn chưa có text
+                    {tr('Gồm đoạn chưa có text', 'Include empty text')}
                   </label>
                 </div>
 
@@ -2120,7 +2170,10 @@ export const AudioSegmentEditor: React.FC<AudioSegmentEditorProps> = ({
                   ) : (
                     <CheckCircle2 className="w-4 h-4" />
                   )}
-                  Đưa tất cả đoạn đạt chuẩn vào Dataset ({batchCommitCandidates.length} đoạn)
+                  {tr(
+                    `Đưa tất cả đoạn đạt chuẩn vào Dataset (${batchCommitCandidates.length} đoạn)`,
+                    `Commit All Valid Segments to Dataset (${batchCommitCandidates.length})`
+                  )}
                 </button>
               </div>
             </div>

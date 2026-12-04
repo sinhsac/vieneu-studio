@@ -13,6 +13,7 @@ import {
 } from 'lucide-react';
 import { ActiveTrack, EngineStatus, Voice } from '../types';
 import { apiJson, formatDuration, streamSSE } from '../lib/api';
+import { useI18n } from '../lib/i18n';
 import { VoicePicker } from '../components/VoicePicker';
 
 interface TtsViewProps {
@@ -28,23 +29,31 @@ interface TtsViewProps {
 }
 
 const EMOTION_TAGS = [
-  { tag: '[cười]', label: '😊 Cười' },
-  { tag: '[thở dài]', label: '😮‍💨 Thở dài' },
-  { tag: '[hắng giọng]', label: '🗣️ Hắng giọng' },
+  { tag: '[cười]', labelVi: '😊 Cười', labelEn: '😊 Laugh' },
+  { tag: '[thở dài]', labelVi: '😮‍💨 Thở dài', labelEn: '😮‍💨 Sigh' },
+  { tag: '[hắng giọng]', labelVi: '🗣️ Hắng giọng', labelEn: '🗣️ Clear throat' },
 ];
 
 const QUICK_SAMPLES = [
   {
-    label: 'Giới thiệu',
+    labelVi: 'Giới thiệu',
+    labelEn: 'Intro (VI)',
     text: 'Xin chào! Chào mừng bạn đến với VieNeu Studio — phòng thu giọng nói tiếng Việt thế hệ mới với chất lượng âm thanh trong trẻo, tự nhiên và cực kỳ mượt mà.',
   },
   {
-    label: 'Có cảm xúc',
+    labelVi: 'Có cảm xúc',
+    labelEn: 'Emotions (VI)',
     text: '[hắng giọng] Xin chào mọi người! Hôm nay trời đẹp quá [cười], thật sự rất thích hợp để làm một tách cà phê nóng và nghe một cuốn sách hay. [thở dài] Đôi khi sống chậm lại một chút cũng thật tuyệt.',
   },
   {
-    label: 'Song ngữ Tech',
+    labelVi: 'Song ngữ Tech',
+    labelEn: 'Bilingual Tech',
     text: 'Phiên bản VieNeu-TTS v3 Turbo hỗ trợ âm thanh 48 kHz, chạy trực tiếp trên CPU bằng ONNX Runtime mà không cần GPU, tích hợp Instant Voice Cloning và xuất MP3 cho Podcast hoặc Web Truyện Đọc.',
+  },
+  {
+    labelVi: 'Tiếng Anh',
+    labelEn: 'English Demo',
+    text: 'Welcome to VieNeu Studio! This self-hosted 48 kilohertz neural voice studio runs smoothly on CPU or GPU with instant voice cloning and OpenAI-compatible API support.',
   },
 ];
 
@@ -59,6 +68,7 @@ export const TtsView: React.FC<TtsViewProps> = ({
   notify,
   initialText,
 }) => {
+  const { tr } = useI18n();
   const [text, setText] = useState(
     initialText ||
       'Xin chào! Chào mừng bạn đến với VieNeu Studio. Hãy nhập đoạn văn bản bất kỳ, chọn giọng đọc yêu thích bên phải và nhấn Tạo giọng nói để nghe thử ngay.'
@@ -119,12 +129,12 @@ export const TtsView: React.FC<TtsViewProps> = ({
 
   const handleSynthesize = async () => {
     if (!text.trim()) {
-      notify('Hãy nhập văn bản cần đọc trước.', 'error');
+      notify(tr('Hãy nhập văn bản cần đọc trước.', 'Please enter text to synthesize first.'), 'error');
       return;
     }
     setRunning(true);
     setProgress(5);
-    setStatusMsg('Đang khởi tạo tổng hợp...');
+    setStatusMsg(tr('Đang khởi tạo tổng hợp...', 'Starting synthesis...'));
     setLastElapsed(null);
 
     try {
@@ -155,7 +165,12 @@ export const TtsView: React.FC<TtsViewProps> = ({
         const item = result.item;
         setProgress(100);
         setLastElapsed(result.elapsed ?? null);
-        setStatusMsg(`Hoàn tất trong ${result.elapsed}s · Audio ${formatDuration(item.duration)}`);
+        setStatusMsg(
+          tr(
+            `Hoàn tất trong ${result.elapsed}s · Audio ${formatDuration(item.duration)}`,
+            `Done in ${result.elapsed}s · Audio ${formatDuration(item.duration)}`
+          )
+        );
         onTrackReady({
           id: item.id,
           title: item.title,
@@ -167,11 +182,11 @@ export const TtsView: React.FC<TtsViewProps> = ({
           autoPlay: true,
         });
         onHistoryChanged();
-        notify('Đã tạo giọng nói thành công!', 'success');
+        notify(tr('Đã tạo giọng nói thành công!', 'Speech generated successfully!'), 'success');
       }
     } catch (err: any) {
-      setStatusMsg(err.message || 'Đã dừng');
-      notify(err.message || 'Lỗi tạo giọng nói', 'error');
+      setStatusMsg(err.message || tr('Đã dừng', 'Stopped'));
+      notify(err.message || tr('Lỗi tạo giọng nói', 'Synthesis failed'), 'error');
     } finally {
       setRunning(false);
       setJobId(null);
@@ -181,7 +196,7 @@ export const TtsView: React.FC<TtsViewProps> = ({
   const handleCancel = async () => {
     if (jobId) {
       await apiJson(`/api/jobs/${jobId}/cancel`, { method: 'POST' }).catch(() => {});
-      setStatusMsg('Đang dừng...');
+      setStatusMsg(tr('Đang dừng...', 'Stopping...'));
     }
   };
 
@@ -194,7 +209,13 @@ export const TtsView: React.FC<TtsViewProps> = ({
       fd.append('file', file);
       const res = await apiJson('/api/import/file', { method: 'POST', body: fd });
       setText(res.text || '');
-      notify(`Đã nhập ${res.char_count} ký tự từ ${res.filename}`, 'success');
+      notify(
+        tr(
+          `Đã nhập ${res.char_count} ký tự từ ${res.filename}`,
+          `Imported ${res.char_count} characters from ${res.filename}`
+        ),
+        'success'
+      );
     } catch (err: any) {
       notify(err.message, 'error');
     } finally {
@@ -214,7 +235,13 @@ export const TtsView: React.FC<TtsViewProps> = ({
       setText(res.text || '');
       setShowUrlModal(false);
       setUrlInput('');
-      notify(`Đã trích xuất ${res.char_count} ký tự${res.title ? ` — ${res.title}` : ''}`, 'success');
+      notify(
+        tr(
+          `Đã trích xuất ${res.char_count} ký tự${res.title ? ` — ${res.title}` : ''}`,
+          `Extracted ${res.char_count} characters${res.title ? ` — ${res.title}` : ''}`
+        ),
+        'success'
+      );
     } catch (err: any) {
       notify(err.message, 'error');
     } finally {
@@ -237,7 +264,7 @@ export const TtsView: React.FC<TtsViewProps> = ({
           {/* Toolbar */}
           <div className="px-4 py-3 border-b border-slate-100 dark:border-slate-800/80 flex flex-wrap items-center justify-between gap-2">
             <div className="flex items-center gap-1.5 flex-wrap">
-              <span className="text-xs font-medium text-slate-400 mr-1">Cảm xúc:</span>
+              <span className="text-xs font-medium text-slate-400 mr-1">{tr('Cảm xúc:', 'Emotions:')}</span>
               {EMOTION_TAGS.map((em) => (
                 <button
                   key={em.tag}
@@ -245,7 +272,7 @@ export const TtsView: React.FC<TtsViewProps> = ({
                   onClick={() => insertAtCursor(em.tag)}
                   className="px-2.5 py-1 rounded-lg text-xs font-medium bg-indigo-50 hover:bg-indigo-100 text-indigo-700 dark:bg-indigo-500/15 dark:hover:bg-indigo-500/25 dark:text-indigo-300 transition"
                 >
-                  {em.label}
+                  {tr(em.labelVi, em.labelEn)}
                 </button>
               ))}
             </div>
@@ -265,7 +292,7 @@ export const TtsView: React.FC<TtsViewProps> = ({
                 className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-medium text-slate-600 hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-slate-800 transition"
               >
                 <FileUp className="w-3.5 h-3.5" />
-                Nhập file
+                {tr('Nhập file', 'Import File')}
               </button>
               <button
                 type="button"
@@ -273,13 +300,13 @@ export const TtsView: React.FC<TtsViewProps> = ({
                 className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-medium text-slate-600 hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-slate-800 transition"
               >
                 <Globe className="w-3.5 h-3.5" />
-                Lấy từ URL
+                {tr('Lấy từ URL', 'From URL')}
               </button>
               {text && (
                 <button
                   type="button"
                   onClick={() => setText('')}
-                  title="Xoá trắng"
+                  title={tr('Xoá trắng', 'Clear text')}
                   className="p-1.5 rounded-lg text-slate-400 hover:text-rose-500 hover:bg-rose-50 dark:hover:bg-rose-500/10 transition"
                 >
                   <Trash2 className="w-3.5 h-3.5" />
@@ -295,29 +322,32 @@ export const TtsView: React.FC<TtsViewProps> = ({
             onChange={(e) => setText(e.target.value)}
             onKeyDown={onEditorKeyDown}
             rows={12}
-            placeholder="Nhập hoặc dán văn bản tiếng Việt / song ngữ tại đây... (Nhấn Ctrl + Enter để đọc ngay)"
+            placeholder={tr(
+              'Nhập hoặc dán văn bản tiếng Việt / song ngữ tại đây... (Nhấn Ctrl + Enter để đọc ngay)',
+              'Type or paste Vietnamese / English text here... (Press Ctrl + Enter to generate)'
+            )}
             className="w-full p-5 text-[15px] leading-relaxed bg-transparent text-slate-900 dark:text-slate-100 placeholder:text-slate-400 focus:outline-none resize-y min-h-[280px]"
           />
 
           {/* Bottom bar of editor */}
           <div className="px-4 py-3 border-t border-slate-100 dark:border-slate-800/80 bg-slate-50/60 dark:bg-slate-900/40 flex flex-wrap items-center justify-between gap-3">
             <div className="flex items-center gap-3 text-xs text-slate-500 dark:text-slate-400 font-mono">
-              <span>{text.length.toLocaleString()} ký tự</span>
+              <span>{text.length.toLocaleString()} {tr('ký tự', 'chars')}</span>
               <span>·</span>
-              <span>{wordCount.toLocaleString()} từ</span>
+              <span>{wordCount.toLocaleString()} {tr('từ', 'words')}</span>
               <span>·</span>
               <span>~{formatDuration(estSeconds)}</span>
             </div>
 
-            <div className="flex items-center gap-2">
+            <div className="flex items-center gap-2 flex-wrap">
               {QUICK_SAMPLES.map((s) => (
                 <button
-                  key={s.label}
+                  key={s.labelEn}
                   type="button"
                   onClick={() => setText(s.text)}
                   className="px-2.5 py-1 rounded-md text-xs text-slate-500 hover:text-indigo-600 hover:bg-indigo-50 dark:text-slate-400 dark:hover:text-indigo-300 dark:hover:bg-slate-800 transition"
                 >
-                  Mẫu: {s.label}
+                  {tr('Mẫu:', 'Sample:')} {tr(s.labelVi, s.labelEn)}
                 </button>
               ))}
             </div>
@@ -351,10 +381,10 @@ export const TtsView: React.FC<TtsViewProps> = ({
                   onChange={(e) => setBitrate(e.target.value)}
                   className="px-2.5 py-1.5 rounded-xl text-xs font-medium border border-slate-200 dark:border-slate-700 bg-transparent"
                 >
-                  <option value="64k">64 kbps (Nhẹ)</option>
+                  <option value="64k">{tr('64 kbps (Nhẹ)', '64 kbps (Light)')}</option>
                   <option value="96k">96 kbps (Web)</option>
-                  <option value="128k">128 kbps (Chuẩn)</option>
-                  <option value="192k">192 kbps (Cao)</option>
+                  <option value="128k">{tr('128 kbps (Chuẩn)', '128 kbps (Standard)')}</option>
+                  <option value="192k">{tr('192 kbps (Cao)', '192 kbps (High)')}</option>
                 </select>
               )}
 
@@ -365,7 +395,7 @@ export const TtsView: React.FC<TtsViewProps> = ({
                   onChange={(e) => setNormalizeLufs(e.target.checked)}
                   className="rounded border-slate-300 text-indigo-600 focus:ring-indigo-500"
                 />
-                Chuẩn hoá âm lượng (-16 LUFS)
+                {tr('Chuẩn hoá âm lượng (-16 LUFS)', 'Normalize loudness (-16 LUFS)')}
               </label>
             </div>
 
@@ -377,7 +407,7 @@ export const TtsView: React.FC<TtsViewProps> = ({
                   className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl text-sm font-semibold bg-rose-600 hover:bg-rose-700 text-white shadow-sm transition"
                 >
                   <Square className="w-3.5 h-3.5 fill-current" />
-                  Dừng lại
+                  {tr('Dừng lại', 'Stop')}
                 </button>
               ) : (
                 <button
@@ -386,7 +416,7 @@ export const TtsView: React.FC<TtsViewProps> = ({
                   className="inline-flex items-center gap-2 px-6 py-2.5 rounded-xl text-sm font-semibold bg-indigo-600 hover:bg-indigo-700 dark:bg-indigo-500 dark:hover:bg-indigo-400 text-white shadow-sm transition active:scale-[0.98]"
                 >
                   <Sparkles className="w-4 h-4" />
-                  Tạo giọng nói
+                  {tr('Tạo giọng nói', 'Generate Speech')}
                   <span className="hidden sm:inline text-[11px] opacity-75 font-mono ml-1">Ctrl+↵</span>
                 </button>
               )}
@@ -422,10 +452,10 @@ export const TtsView: React.FC<TtsViewProps> = ({
         <div className="rounded-2xl border border-slate-200/80 dark:border-slate-800 bg-white dark:bg-[#111622] p-4 shadow-xs">
           <div className="flex items-center justify-between mb-3">
             <h3 className="text-sm font-semibold text-slate-900 dark:text-slate-100">
-              Chọn giọng đọc
+              {tr('Chọn giọng đọc', 'Select Voice')}
             </h3>
             <span className="text-xs font-medium text-indigo-600 dark:text-indigo-400 truncate max-w-[140px]">
-              {selectedVoice || 'Mặc định'}
+              {selectedVoice || tr('Mặc định', 'Default')}
             </span>
           </div>
           <VoicePicker
@@ -446,7 +476,7 @@ export const TtsView: React.FC<TtsViewProps> = ({
           >
             <span className="flex items-center gap-2">
               <SlidersHorizontal className="w-3.5 h-3.5 text-indigo-500" />
-              Tinh chỉnh nâng cao
+              {tr('Tinh chỉnh nâng cao', 'Advanced Settings')}
             </span>
             {showAdvanced ? <ChevronUp className="w-4 h-4" /> : <ChevronDown className="w-4 h-4" />}
           </button>
@@ -457,7 +487,7 @@ export const TtsView: React.FC<TtsViewProps> = ({
                 <>
                   <div>
                     <div className="flex justify-between mb-1">
-                      <span className="text-slate-500">Euler Steps (Chất lượng / Tốc độ)</span>
+                      <span className="text-slate-500">{tr('Euler Steps (Chất lượng / Tốc độ)', 'Euler Steps (Quality / Speed)')}</span>
                       <span className="font-mono font-medium">{nanoSteps}</span>
                     </div>
                     <input
@@ -490,7 +520,7 @@ export const TtsView: React.FC<TtsViewProps> = ({
                 <>
                   <div>
                     <div className="flex justify-between mb-1">
-                      <span className="text-slate-500">Temperature (Độ biểu cảm)</span>
+                      <span className="text-slate-500">{tr('Temperature (Độ biểu cảm)', 'Temperature (Expressiveness)')}</span>
                       <span className="font-mono font-medium">{temperature.toFixed(2)}</span>
                     </div>
                     <input
@@ -555,7 +585,7 @@ export const TtsView: React.FC<TtsViewProps> = ({
 
               <div>
                 <div className="flex justify-between mb-1">
-                  <span className="text-slate-500">Độ dài mỗi đoạn (ký tự)</span>
+                  <span className="text-slate-500">{tr('Độ dài mỗi đoạn (ký tự)', 'Chunk length (characters)')}</span>
                   <span className="font-mono font-medium">{maxChars}</span>
                 </div>
                 <input
@@ -577,12 +607,12 @@ export const TtsView: React.FC<TtsViewProps> = ({
       {showUrlModal && (
         <div className="fixed inset-0 z-50 bg-black/50 backdrop-blur-xs flex items-center justify-center p-4">
           <div className="w-full max-w-lg rounded-2xl bg-white dark:bg-[#141926] border border-slate-200 dark:border-slate-800 p-5 shadow-xl space-y-4">
-            <h3 className="text-base font-semibold">Trích xuất văn bản từ trang web</h3>
+            <h3 className="text-base font-semibold">{tr('Trích xuất văn bản từ trang web', 'Extract Text from URL')}</h3>
             <input
               type="url"
               value={urlInput}
               onChange={(e) => setUrlInput(e.target.value)}
-              placeholder="https://vnexpress.net/..."
+              placeholder="https://example.com/article..."
               autoFocus
               className="w-full px-3.5 py-2.5 rounded-xl text-sm border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-900 focus:outline-none focus:ring-2 focus:ring-indigo-500"
             />
@@ -592,7 +622,7 @@ export const TtsView: React.FC<TtsViewProps> = ({
                 onClick={() => setShowUrlModal(false)}
                 className="px-4 py-2 rounded-xl text-xs font-medium text-slate-600 hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-slate-800"
               >
-                Huỷ
+                {tr('Huỷ', 'Cancel')}
               </button>
               <button
                 type="button"
@@ -601,7 +631,7 @@ export const TtsView: React.FC<TtsViewProps> = ({
                 className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl text-xs font-semibold bg-indigo-600 hover:bg-indigo-700 text-white disabled:opacity-50"
               >
                 {importing && <Loader2 className="w-3.5 h-3.5 animate-spin" />}
-                Trích xuất nội dung
+                {tr('Trích xuất nội dung', 'Extract Text')}
               </button>
             </div>
           </div>

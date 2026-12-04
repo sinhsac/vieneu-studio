@@ -1,4 +1,6 @@
-# 🎙️ VieNeu Studio — Phòng thu Giọng nói AI Tiếng Việt
+# 🎙️ VieNeu Studio — Self-Hosted AI Voice Studio
+
+<p><strong>English</strong> · <a href="README.vi.md">Tiếng Việt</a></p>
 
 [![Documentation](https://img.shields.io/badge/Docs-sinhsac.github.io%2Fvieneu--studio-4F46E5?logo=readthedocs&logoColor=white)](https://sinhsac.github.io/vieneu-studio/)
 [![Release](https://img.shields.io/github/v/release/sinhsac/vieneu-studio?color=10B981&label=Release)](https://github.com/sinhsac/vieneu-studio/releases)
@@ -6,11 +8,11 @@
 [![GHCR Image](https://img.shields.io/badge/GHCR-ghcr.io%2Fsinhsac%2Fvieneu--studio-2496ED?logo=docker&logoColor=white)](https://github.com/sinhsac/vieneu-studio/pkgs/container/vieneu-studio)
 [![FastAPI](https://img.shields.io/badge/Backend-FastAPI-009688?logo=fastapi&logoColor=white)](https://fastapi.tiangolo.com)
 [![React](https://img.shields.io/badge/Frontend-React%2019%20%2B%20Vite-61DAFB?logo=react&logoColor=111)](https://react.dev)
-[![Powered by VieNeu-TTS](https://img.shields.io/badge/Engine-vieneu%20PyPI-indigo?logo=pypi&logoColor=white)](https://github.com/pnnbao97/VieNeu-TTS)
+[![Engine: vieneu PyPI](https://img.shields.io/badge/Engine-vieneu%20PyPI-indigo?logo=pypi&logoColor=white)](https://pypi.org/project/vieneu/)
 
-📖 **Tài liệu hướng dẫn đầy đủ**: **[https://sinhsac.github.io/vieneu-studio/](https://sinhsac.github.io/vieneu-studio/)**
+📖 **Full Documentation Portal**: **[https://sinhsac.github.io/vieneu-studio/](https://sinhsac.github.io/vieneu-studio/)**
 
-**VieNeu Studio** là ứng dụng phòng thu giọng nói AI độc lập (Web Studio + Bàn cắt audio chuẩn Fine-tune + OpenAI-compatible TTS API trong **1 container duy nhất**), sử dụng lõi tổng hợp giọng nói tiếng Việt **[VieNeu-TTS v3](https://github.com/pnnbao97/VieNeu-TTS)** (`48 kHz`, chạy mượt trên CPU/ONNX hoặc tăng tốc GPU CUDA).
+**VieNeu Studio** is a standalone, single-port **Vietnamese & bilingual AI Voice Studio** (Web Studio + Pro LoRA Fine-tune Audio Slicer + OpenAI-compatible TTS API in **one Docker container**), powered by [`vieneu`](https://pypi.org/project/vieneu/) (`48 kHz`, smooth on CPU/ONNX or accelerated on NVIDIA CUDA GPU) with a **full Vietnamese / English UI switcher**.
 
 <p align="center">
   <img src="screenshots/tts-studio-dark.png" alt="VieNeu Studio — Dark Mode" width="100%" />
@@ -18,140 +20,143 @@
 
 ---
 
-## ✨ Tính năng nổi bật
+## ✨ 7 Production Workspaces + Built-in OpenAI API
 
-| Không gian | Tính năng chính |
+| Workspace | Key Capabilities |
 | :--- | :--- |
-| **1. Đọc văn bản (TTS Studio)** | Chèn nhanh thẻ cảm xúc (`[cười]`, `[thở dài]`, `[hắng giọng]`), phím tắt `Ctrl+Enter`, nhập file (`.txt`, `.md`, `.srt`, `.pdf`) hoặc trích xuất từ **URL**, tìm kiếm & nghe thử 25+ giọng, xuất **MP3 / WAV 48 kHz** chuẩn `-16 LUFS`. |
-| **2. Hội thoại & Podcast** | Biên tập kịch bản nhiều nhân vật, chỉnh khoảng nghỉ từng lượt, dán kịch bản nhanh (`Tên: Lời thoại`). |
-| **3. Truyện đọc & Xuất MP3 cho Web** | Dán nguyên bộ truyện → **tự tách chương**, xuất MP3 gắn sẵn thẻ **ID3**, chuẩn hoá `-16 LUFS`, đóng gói **ZIP + `playlist.json`**. |
-| **4. SRT & Lồng tiếng Video MP4** | Nạp video + phụ đề `.srt`, giữ đúng mốc thời gian hoặc nối liền, trộn âm lượng tiếng gốc (`0%–80%`), ghép nhanh ra **`.mp4`** qua `ffmpeg`. |
-| **5. Voice Lab (Clone & Thư viện Giọng)** | Tải audio hoặc **thu âm trực tiếp từ Micro**, **lọc nhiễu AI (ONNX Denoise)** có chế độ nghe so sánh Bản gốc vs Đã lọc, lưu vĩnh viễn vào `~/.vieneu/`. |
-| **6. Dataset Fine-tune (LoRA) + Bàn cắt Audio Pro** | **4 chế độ tạo dữ liệu chuẩn `3–15s`**:<br>• **Cắt Audio & Gõ Text Chuyên Nghiệp (Pro)**: nạp file audio/video có sẵn lên sóng âm độ phân giải cao + **Minimap**, zoom/pan (`Ctrl+Cuộn`), kéo tạo & chỉnh mép đoạn theo mili-giây, **Tự phát hiện câu nói**, **Gọn khoảng lặng**, **Tách đôi (`S`) / Gộp đoạn**, lặp đoạn tốc độ `0.5x–1.5x`, kiểm tra phiên âm **`sea-g2p`** tức thì khi gõ (`Ctrl+Space` nghe lại, `Ctrl+Enter` sang đoạn kế), tự lưu nháp.<br>• **Thu âm Teleprompter** (3 bộ kịch bản tiếng Việt đa âm sắc).<br>• **Tự cắt nhanh** theo khoảng lặng & **Tải nhiều clip + CSV**.<br>• Nút **Cắt chỉnh** sóng âm cho từng clip đã có + xuất `metadata.csv` & `raw_audio/` ra `.zip` hoặc thư mục host. |
-| **7. Thư viện Audio & OpenAI TTS API** | Lưu lịch sử tự động + **Canvas Waveform Player** neo dưới màn hình (`Space` phát/dừng, Sáng/Tối). Tích hợp sẵn endpoint chuẩn OpenAI **`POST /v1/audio/speech`** ngay trên cùng cổng `8765`. |
+| **1. Text to Speech (TTS Studio)** | One-click emotion tags (`[cười]`, `[thở dài]`, `[hắng giọng]`), `Ctrl+Enter` generation, file import (`.txt`, `.md`, `.srt`, `.pdf`) or **URL extraction**, 25+ searchable voices with 1-click preview, **MP3 / WAV 48 kHz** with `-16 LUFS` loudness normalization. |
+| **2. Dialogue & Podcast** | Multi-speaker script timeline with per-character voice/color, custom inter-turn pauses, and bulk quick-paste (`Speaker: Line`). |
+| **3. Audiobook MP3 Exporter** | Paste full novels → **auto-split chapters** (`Chapter 1`, `Chương 1`, `# Heading`, `---`), embed **ID3 tags**, normalize `-16 LUFS`, and export a ready-to-host **ZIP + `playlist.json`**. |
+| **4. SRT & Video Dubbing (MP4)** | Upload video + `.srt` subtitles, preserve timestamps or concatenate back-to-back, mix original background audio (`0%–80%`), and mux a dubbed **`.mp4`** via `ffmpeg`. |
+| **5. Voice Lab (Cloning & Library)** | Upload reference audio or **record live from Microphone**, run **ONNX AI Denoise** with Original vs. Denoised A/B comparison, and save cloned voices permanently to `~/.vieneu/`. |
+| **6. Fine-Tune Dataset (LoRA) + Pro Audio Slicer** | **4 data prep modes for `3–15s` single-speaker clips**:<br>• **Pro Audio Slicer & Transcriber**: load any existing audio/video file onto a high-res interactive waveform + **Minimap**, zoom/pan (`Ctrl+Scroll`), drag-to-cut & millisecond handle trim, **Auto-Detect Speech**, **Snap Silence**, **Split (`S`) / Merge**, slow-speed region looping (`0.5x–1.5x`), live **`sea-g2p`** phoneme check while typing (`Ctrl+Space` replay, `Ctrl+Enter` next segment), auto-saved drafts.<br>• **Teleprompter Recording** (Vietnamese & English balanced prompt packs).<br>• **Quick Auto-Split** & **Bulk Upload + CSV**.<br>• Per-clip **Precision Crop** modal + export `metadata.csv` & `raw_audio/` as ZIP or directly to host folder. |
+| **7. Media Library & OpenAI TTS API** | Auto-saved history + bottom **Canvas Waveform Player** (`Space` play/pause, Light/Dark theme, **VI/EN UI toggle**). Includes OpenAI-compatible **`POST /v1/audio/speech`** on the same port (`8765`). |
 
 ---
 
-## 📸 Hình ảnh thực tế
+## 📸 Screenshots
 
 <table>
   <tr>
-    <td><strong>Đọc văn bản — Light Mode</strong><br /><img src="screenshots/tts-studio-light.png" alt="VieNeu Studio Light Mode" /></td>
-    <td><strong>Truyện đọc & Xuất MP3 cho Web</strong><br /><img src="screenshots/audiobook-mp3.png" alt="VieNeu Studio Audiobook MP3" /></td>
+    <td><strong>TTS Studio — Light Mode</strong><br /><img src="screenshots/tts-studio-light.png" alt="VieNeu Studio Light Mode" /></td>
+    <td><strong>Audiobook MP3 Exporter (ZIP + playlist.json)</strong><br /><img src="screenshots/audiobook-mp3.png" alt="VieNeu Studio Audiobook MP3" /></td>
   </tr>
   <tr>
-    <td><strong>SRT & Lồng tiếng Video MP4</strong><br /><img src="screenshots/video-dubbing.png" alt="VieNeu Studio Video Dubbing" /></td>
-    <td><strong>Voice Lab — Clone & Thư viện Giọng</strong><br /><img src="screenshots/voicelab.png" alt="VieNeu Studio Voice Lab" /></td>
+    <td><strong>SRT &amp; Video Dubbing (MP4)</strong><br /><img src="screenshots/video-dubbing.png" alt="VieNeu Studio Video Dubbing" /></td>
+    <td><strong>Voice Lab — Zero-Shot Cloning &amp; Library</strong><br /><img src="screenshots/voicelab.png" alt="VieNeu Studio Voice Lab" /></td>
   </tr>
   <tr>
-    <td colspan="2"><strong>Bộ thu thập Dataset Fine-tune LoRA & Bàn cắt sóng âm Pro</strong><br /><img src="screenshots/dataset-collector.png" alt="VieNeu Studio Dataset Collector" /></td>
+    <td colspan="2"><strong>Fine-Tune LoRA Dataset Collector &amp; Pro Audio Slicer</strong><br /><img src="screenshots/dataset-collector.png" alt="VieNeu Studio Dataset Collector" /></td>
   </tr>
 </table>
 
 ---
 
-## 🚀 Chạy nhanh bằng Docker Compose (Khuyên dùng)
+## 🚀 Quick Start with Docker Compose (Recommended)
 
-GitHub Actions tự động build & phát hành sẵn 2 biến thể Docker Package trên **GHCR** — người dùng **chỉ cần chạy `docker compose up -d`**, không cần cài Python/Node hay build lại:
+GitHub Actions automatically builds & publishes 2 pre-built GHCR Docker images — **no Python, Node.js, or local build required**:
 
-- `ghcr.io/sinhsac/vieneu-studio:latest` (alias `:cpu`) — **CPU / ONNX Runtime** (nhẹ, không cần GPU)
+- `ghcr.io/sinhsac/vieneu-studio:latest` (alias `:cpu`) — **CPU / ONNX Runtime** (lightweight, torch-free)
 - `ghcr.io/sinhsac/vieneu-studio:gpu` — **NVIDIA CUDA 12.8 / PyTorch**
 
-### Chạy không cần clone repo:
+### Zero-clone startup:
 ```bash
 mkdir vieneu-studio && cd vieneu-studio
 curl -fsSLO https://raw.githubusercontent.com/sinhsac/vieneu-studio/main/docker-compose.yml
 
-# Bản CPU (mặc định -> http://localhost:8765)
+# CPU / ONNX (default -> http://localhost:8765)
 docker compose up -d
 
-# Hoặc bản GPU NVIDIA (-> http://localhost:8765)
+# Or NVIDIA CUDA GPU (-> http://localhost:8765)
 docker compose --profile gpu up -d vieneu-studio-gpu
 ```
 
-### Cập nhật & Quản lý:
+### Update & Manage:
 ```bash
-# Kéo bản mới nhất từ GHCR và khởi động lại
+# Pull latest image from GHCR and recreate
 docker compose pull && docker compose up -d
 
-# Xem log
+# Stream logs
 docker compose logs -f
 
-# Đổi cổng hoặc chọn model INT8 tăng tốc CPU
+# Custom port + faster INT8 CPU profile + optional API key
 VIENEU_STUDIO_PORT=9000 VIENEU_STUDIO_PROFILE=v3turbo_int8 docker compose up -d
 ```
 
-### Gọi OpenAI-compatible TTS API (tích hợp sẵn trên cùng cổng `8765`):
+### Built-in OpenAI-Compatible TTS API (same port `8765`):
 ```bash
 curl -X POST http://localhost:8765/v1/audio/speech \
   -H "Content-Type: application/json" \
-  -d '{"model":"v3turbo_fp32","voice":"Binh","input":"Xin chào, đây là VieNeu Studio!","response_format":"mp3"}' \
+  -d '{"model":"v3turbo_fp32","voice":"Hải Đăng","input":"Hello from VieNeu Studio!","response_format":"mp3"}' \
   --output hello.mp3
 ```
-*(Đặt biến môi trường `VIENEU_API_KEY` nếu muốn bật xác thực `Authorization: Bearer <key>` cho `/v1/*`.)*
+*(Set `VIENEU_API_KEY` to protect `/v1/*` routes with `Authorization: Bearer <key>`.)*
 
-### Build Docker cục bộ (dành cho dev):
+### Local Docker Build (for developers):
 ```bash
 docker compose -f docker-compose.yml -f docker-compose.build.yml up -d --build
 ```
 
 ---
 
-## 💻 Chạy trực tiếp trên máy (Local Dev)
+## 💻 Local Development
 
-**Yêu cầu:** Python 3.10+ (`uv`), Node.js 18+, `ffmpeg`.
+**Requirements:** Python 3.10+ (`uv`), Node.js 18+, `ffmpeg`.
 
 ```bash
 chmod +x run.sh
 ./run.sh
 ```
 
-Chế độ phát triển Frontend (Vite HMR proxy `/api` → `8765`):
+Frontend HMR dev mode (proxies `/api` → `8765`):
 ```bash
-# Terminal 1: Backend FastAPI
+# Terminal 1: FastAPI Backend
 ./run.sh
 
-# Terminal 2: Frontend Dev
+# Terminal 2: React/Vite Dev Server
 cd frontend && npm install && npm run dev
 ```
 
-Nâng cấp lõi `vieneu` khi bản gốc có phiên bản mới trên PyPI:
+Upgrade the underlying `vieneu` engine anytime:
 ```bash
 uv lock --upgrade-package vieneu && uv sync
 ```
 
 ---
 
-## 📁 Cấu trúc dự án
+## 📁 Project Structure
 
 ```text
 vieneu-studio/
-├── pyproject.toml              # Phụ thuộc chính thức: vieneu (PyPI), FastAPI, Uvicorn, librosa...
-├── uv.lock                     # Lockfile chuẩn reproducible
+├── pyproject.toml              # Clean dependencies: vieneu (PyPI), FastAPI, Uvicorn, librosa...
+├── uv.lock                     # Reproducible lockfile
 ├── backend/
-│   ├── server.py               # FastAPI + SSE streaming + OpenAI /v1/audio/speech + phục vụ SPA
-│   ├── engine.py               # Quản lý vòng đời model VieNeu v3 (FP32 / INT8 / Nano)
-│   ├── dataset.py              # Dataset Fine-tune LoRA, bàn cắt nguồn, crop clip & kiểm tra G2P
-│   ├── audio_ops.py            # Cắt mẫu WAV, phát hiện câu nói, snap khoảng lặng, MP3 loudnorm/ID3
-│   ├── audiobook.py            # Tách chương & xuất MP3 + playlist.json + ZIP
-│   ├── video_dub.py            # Lồng tiếng SRT & ghép MP4 qua ffmpeg
-│   ├── srt_utils.py            # Parser SRT & sắp xếp timeline không chồng tiếng
-│   ├── user_voices.py          # Lưu giọng clone bền vững (~/.vieneu/)
-│   └── history.py              # Lưu lịch sử media cục bộ
-├── frontend/                   # React 19 + TypeScript + Vite + Tailwind CSS v4
-│   └── src/components/
-│       ├── AudioSegmentEditor.tsx  # Bàn cắt sóng âm Pro + Minimap + gõ text chuẩn Fine-tune
-│       └── ClipCropModal.tsx       # Modal cắt chỉnh chi tiết cho clip đã có
-├── Dockerfile                  # Multi-stage build (frontend + target cpu / target gpu)
-├── docker-compose.yml          # Pull-only từ GHCR (CPU mặc định + profile GPU)
-├── docker-compose.build.yml    # Override build cục bộ
-├── .github/workflows/docker.yml # Tự động build & push GHCR (:latest, :cpu, :gpu)
-└── run.sh                      # Script chạy local 1 lệnh
+│   ├── server.py               # FastAPI + SSE streaming + OpenAI /v1/audio/speech + SPA server
+│   ├── engine.py               # VieNeu v3 lifecycle manager (FP32 / INT8 / Nano)
+│   ├── dataset.py              # Fine-tune LoRA dataset studio, Pro Slicer backend & G2P check
+│   ├── audio_ops.py            # Sample-accurate WAV slicing, speech detection, snapping, loudnorm
+│   ├── audiobook.py            # Chapter splitter & MP3/ID3/playlist.json/ZIP exporter
+│   ├── video_dub.py            # SRT dubbing & ffmpeg MP4 muxing
+│   ├── srt_utils.py            # Self-contained SRT parser & non-overlapping timeline assembler
+│   ├── user_voices.py          # Persistent cloned voice store (~/.vieneu/)
+│   └── history.py              # Persistent media history
+├── frontend/                   # React 19 + TypeScript + Vite + Tailwind CSS v4 (VI / EN i18n)
+│   └── src/
+│       ├── lib/i18n.tsx        # Lightweight VI/EN bilingual context
+│       └── components/
+│           ├── AudioSegmentEditor.tsx  # DAW-style Pro Audio Slicer + Minimap + Transcriber
+│           └── ClipCropModal.tsx       # Visual precision crop modal for existing clips
+├── docs/                       # Dedicated GitHub Pages documentation site
+├── Dockerfile                  # Multi-stage build (frontend + --target cpu / --target gpu)
+├── docker-compose.yml          # Pull-only GHCR Compose (CPU default + GPU profile)
+├── docker-compose.build.yml    # Local build override
+├── .github/workflows/docker.yml # CI/CD publishing :latest, :cpu, :gpu to GHCR
+└── run.sh                      # One-command local launcher
 ```
 
 ---
 
-## 📄 Giấy phép
+## 📄 License
 
-Phát hành theo giấy phép **Apache-2.0** (xem [LICENSE](LICENSE)).
-Thư viện tổng hợp giọng nói [`vieneu`](https://pypi.org/project/vieneu/) được cài đặt dưới dạng dependency độc lập qua PyPI.
+Released under the **Apache-2.0 License** (see [LICENSE](LICENSE)).
+The [`vieneu`](https://pypi.org/project/vieneu/) TTS engine is installed as an independent PyPI dependency.

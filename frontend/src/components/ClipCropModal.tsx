@@ -12,6 +12,7 @@ import {
 } from 'lucide-react';
 import { DatasetClip } from '../types';
 import { apiJson } from '../lib/api';
+import { useI18n } from '../lib/i18n';
 
 interface ClipCropModalProps {
   datasetId: string;
@@ -40,6 +41,7 @@ export const ClipCropModal: React.FC<ClipCropModalProps> = ({
   onSaved,
   notify,
 }) => {
+  const { tr } = useI18n();
   const duration = Math.max(0.1, clip.metrics.duration || 0.1);
   const [peaks, setPeaks] = useState<number[]>(clip.peaks || []);
   const [startSec, setStartSec] = useState(0);
@@ -239,7 +241,13 @@ export const ClipCropModal: React.FC<ClipCropModalProps> = ({
         }
       );
       onSaved(res.clip, res.stats);
-      notify(`Đã cắt chỉnh clip ${clip.file_name} (${res.clip.metrics.duration}s)!`, 'success');
+      notify(
+        tr(
+          `Đã cắt chỉnh clip ${clip.file_name} (${res.clip.metrics.duration}s)!`,
+          `Cropped clip ${clip.file_name} (${res.clip.metrics.duration}s)!`
+        ),
+        'success'
+      );
       onClose();
     } catch (err: any) {
       notify(err.message, 'error');
@@ -265,7 +273,7 @@ export const ClipCropModal: React.FC<ClipCropModalProps> = ({
           <div className="flex items-center gap-2">
             <Scissors className="w-4 h-4 text-indigo-500" />
             <h3 className="text-sm font-bold">
-              Cắt chỉnh chi tiết · <span className="font-mono">{clip.file_name}</span>
+              {tr('Cắt chỉnh chi tiết', 'Precision Crop')} · <span className="font-mono">{clip.file_name}</span>
             </h3>
           </div>
           <button
@@ -297,7 +305,7 @@ export const ClipCropModal: React.FC<ClipCropModalProps> = ({
               className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-semibold"
             >
               {playing ? <Pause className="w-3.5 h-3.5 fill-current" /> : <Play className="w-3.5 h-3.5 fill-current" />}
-              {playing ? 'Tạm dừng' : 'Nghe vùng cắt'}
+              {playing ? tr('Tạm dừng', 'Pause') : tr('Nghe vùng cắt', 'Play Selection')}
             </button>
             <button
               type="button"
@@ -308,7 +316,7 @@ export const ClipCropModal: React.FC<ClipCropModalProps> = ({
                   : 'border-slate-200 dark:border-slate-700'
               }`}
             >
-              <Repeat className="w-3.5 h-3.5" /> Lặp
+              <Repeat className="w-3.5 h-3.5" /> {tr('Lặp', 'Loop')}
             </button>
           </div>
 
@@ -331,12 +339,12 @@ export const ClipCropModal: React.FC<ClipCropModalProps> = ({
 
         {/* Transcript input */}
         <div className="space-y-1">
-          <label className="text-xs font-medium text-slate-500">Lời thoại (Transcript)</label>
+          <label className="text-xs font-medium text-slate-500">{tr('Lời thoại (Transcript)', 'Transcript')}</label>
           <textarea
             rows={2}
             value={text}
             onChange={(e) => setText(e.target.value)}
-            placeholder="Nhập chính xác lời thoại cho đoạn vừa cắt..."
+            placeholder={tr('Nhập chính xác lời thoại cho đoạn vừa cắt...', 'Enter exact transcript for the cropped region...')}
             className="w-full p-2.5 rounded-xl text-sm border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-900"
           />
         </div>
@@ -347,7 +355,7 @@ export const ClipCropModal: React.FC<ClipCropModalProps> = ({
             onClick={onClose}
             className="px-4 py-2 rounded-xl text-xs text-slate-500 hover:bg-slate-100 dark:hover:bg-slate-800"
           >
-            Huỷ
+            {tr('Huỷ', 'Cancel')}
           </button>
           <button
             type="button"
@@ -356,7 +364,7 @@ export const ClipCropModal: React.FC<ClipCropModalProps> = ({
             className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl text-xs font-semibold bg-emerald-600 hover:bg-emerald-700 text-white disabled:opacity-40"
           >
             {saving ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Save className="w-3.5 h-3.5" />}
-            Lưu đoạn cắt & Cập nhật
+            {tr('Lưu đoạn cắt & Cập nhật', 'Save Crop & Update')}
           </button>
         </div>
       </div>

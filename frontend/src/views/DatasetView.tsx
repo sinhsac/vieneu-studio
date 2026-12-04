@@ -30,6 +30,7 @@ import {
   TeleprompterPack,
 } from '../types';
 import { apiJson, formatDuration } from '../lib/api';
+import { useI18n } from '../lib/i18n';
 import { AudioRecorder } from '../components/AudioRecorder';
 import { AudioSegmentEditor } from '../components/AudioSegmentEditor';
 import { ClipCropModal } from '../components/ClipCropModal';
@@ -41,6 +42,7 @@ interface DatasetViewProps {
 }
 
 export const DatasetView: React.FC<DatasetViewProps> = ({ onTrackReady, notify }) => {
+  const { tr } = useI18n();
   const [list, setList] = useState<DatasetSummary[]>([]);
   const [activeId, setActiveId] = useState<string | null>(null);
   const [detail, setDetail] = useState<DatasetDetail | null>(null);
@@ -106,7 +108,7 @@ export const DatasetView: React.FC<DatasetViewProps> = ({ onTrackReady, notify }
     if (activeId) return activeId;
     const created = await apiJson<DatasetDetail>('/api/datasets', {
       method: 'POST',
-      body: JSON.stringify({ name: 'Bộ dữ liệu giọng đọc #1', speaker_name: 'Giọng của tôi' }),
+      body: JSON.stringify({ name: tr('Bộ dữ liệu giọng đọc #1', 'My Voice Dataset #1'), speaker_name: tr('Giọng của tôi', 'My Voice') }),
     });
     setActiveId(created.id);
     setDetail(created);
@@ -126,7 +128,7 @@ export const DatasetView: React.FC<DatasetViewProps> = ({ onTrackReady, notify }
       setNewSpeaker('');
       setExportRes(null);
       await refreshList(created.id);
-      notify(`Đã tạo bộ dữ liệu "${created.name}"`, 'success');
+      notify(tr(`Đã tạo bộ dữ liệu "${created.name}"`, `Created dataset "${created.name}"`), 'success');
     } catch (err: any) {
       notify(err.message, 'error');
     }
@@ -151,7 +153,13 @@ export const DatasetView: React.FC<DatasetViewProps> = ({ onTrackReady, notify }
       setDetail(res.dataset);
       refreshList(dsId);
       setPromptIdx((i) => (i + 1) % Math.max(1, activePrompts.length));
-      notify(`Đã lưu clip (${res.clip.metrics.duration}s) & chuyển câu tiếp theo!`, 'success');
+      notify(
+        tr(
+          `Đã lưu clip (${res.clip.metrics.duration}s) & chuyển câu tiếp theo!`,
+          `Saved clip (${res.clip.metrics.duration}s) & moved to next prompt!`
+        ),
+        'success'
+      );
     } catch (err: any) {
       notify(err.message, 'error');
     } finally {
@@ -173,7 +181,13 @@ export const DatasetView: React.FC<DatasetViewProps> = ({ onTrackReady, notify }
       const res = await apiJson(`/api/datasets/${dsId}/auto-split`, { method: 'POST', body: fd });
       setDetail(res.dataset);
       refreshList(dsId);
-      notify(`Đã tự động cắt thành ${res.added_count} clip sạch (3–12s)!`, 'success');
+      notify(
+        tr(
+          `Đã tự động cắt thành ${res.added_count} clip sạch (3–12s)!`,
+          `Auto-split into ${res.added_count} clean clips (3–12s)!`
+        ),
+        'success'
+      );
     } catch (err: any) {
       notify(err.message, 'error');
     } finally {
@@ -200,7 +214,7 @@ export const DatasetView: React.FC<DatasetViewProps> = ({ onTrackReady, notify }
       }
       if (latest) setDetail(latest);
       refreshList(dsId);
-      notify(`Đã nạp ${files.length} file audio vào bộ dữ liệu!`, 'success');
+      notify(tr(`Đã nạp ${files.length} file audio vào bộ dữ liệu!`, `Imported ${files.length} audio file(s) into dataset!`), 'success');
     } catch (err: any) {
       notify(err.message, 'error');
     } finally {
@@ -218,7 +232,7 @@ export const DatasetView: React.FC<DatasetViewProps> = ({ onTrackReady, notify }
       });
       setDetail(res.dataset);
       setCsvText('');
-      notify(`Đã khớp văn bản cho ${res.updated} clip!`, 'success');
+      notify(tr(`Đã khớp văn bản cho ${res.updated} clip!`, `Matched transcripts for ${res.updated} clip(s)!`), 'success');
     } catch (err: any) {
       notify(err.message, 'error');
     }
@@ -262,7 +276,12 @@ export const DatasetView: React.FC<DatasetViewProps> = ({ onTrackReady, notify }
             }
           : prev
       );
-      notify(opts.denoise ? 'Đã lọc nhiễu AI cho clip!' : 'Đã cắt khoảng lặng đầu/cuối!', 'success');
+      notify(
+        opts.denoise
+          ? tr('Đã lọc nhiễu AI cho clip!', 'AI Denoise applied to clip!')
+          : tr('Đã cắt khoảng lặng đầu/cuối!', 'Trimmed leading/trailing silence!'),
+        'success'
+      );
     } catch (err: any) {
       notify(err.message, 'error');
     } finally {
@@ -293,8 +312,8 @@ export const DatasetView: React.FC<DatasetViewProps> = ({ onTrackReady, notify }
       setExportRes(res);
       notify(
         writeToFinetuneDir
-          ? `Đã xuất ${res.exported_clips} clip thẳng vào finetune/dataset/!`
-          : `Đã đóng gói ${res.exported_clips} clip thành file ZIP!`,
+          ? tr(`Đã xuất ${res.exported_clips} clip thẳng vào thư mục fine-tune!`, `Exported ${res.exported_clips} clip(s) directly to fine-tune folder!`)
+          : tr(`Đã đóng gói ${res.exported_clips} clip thành file ZIP!`, `Packaged ${res.exported_clips} clip(s) into ZIP!`),
         'success'
       );
     } catch (err: any) {
@@ -323,9 +342,9 @@ export const DatasetView: React.FC<DatasetViewProps> = ({ onTrackReady, notify }
               <Database className="w-5 h-5" />
             </div>
             <div>
-              <h2 className="text-base font-bold">Bộ thu thập Dataset Fine-tune (LoRA)</h2>
+              <h2 className="text-base font-bold">{tr('Bộ thu thập Dataset Fine-tune (LoRA)', 'Fine-Tune Dataset Studio (LoRA)')}</h2>
               <p className="text-xs text-slate-500">
-                Xuất chuẩn <code className="font-mono">metadata.csv</code> + <code className="font-mono">raw_audio/</code> (3–15s, 1 người nói) dùng ngay cho <code className="font-mono">finetune/prepare_dataset.py</code>.
+                {tr('Xuất chuẩn', 'Exports clean')} <code className="font-mono">metadata.csv</code> + <code className="font-mono">raw_audio/</code> ({tr('3–15s, 1 người nói', '3–15s, single speaker')}) {tr('dùng ngay cho', 'ready for')} <code className="font-mono">prepare_dataset.py</code>.
               </p>
             </div>
           </div>
@@ -342,7 +361,7 @@ export const DatasetView: React.FC<DatasetViewProps> = ({ onTrackReady, notify }
               >
                 {list.map((d) => (
                   <option key={d.id} value={d.id}>
-                    {d.name} ({d.stats.clip_count} clip · {formatDuration(d.stats.ready_duration)})
+                    {d.name} ({d.stats.clip_count} {tr('clip', 'clips')} · {formatDuration(d.stats.ready_duration)})
                   </option>
                 ))}
               </select>
@@ -353,7 +372,7 @@ export const DatasetView: React.FC<DatasetViewProps> = ({ onTrackReady, notify }
               className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-semibold bg-indigo-600 hover:bg-indigo-700 text-white"
             >
               <Plus className="w-3.5 h-3.5" />
-              Tạo bộ mới
+              {tr('Tạo bộ mới', 'New Dataset')}
             </button>
           </div>
         </div>
@@ -362,28 +381,28 @@ export const DatasetView: React.FC<DatasetViewProps> = ({ onTrackReady, notify }
         {stats && (
           <div className="grid grid-cols-2 sm:grid-cols-5 gap-3 pt-2 border-t border-slate-100 dark:border-slate-800">
             <div className="p-3 rounded-xl bg-slate-50 dark:bg-slate-900/60">
-              <div className="text-[11px] text-slate-400">Tổng số clip</div>
+              <div className="text-[11px] text-slate-400">{tr('Tổng số clip', 'Total Clips')}</div>
               <div className="text-lg font-bold font-mono">{stats.clip_count}</div>
             </div>
             <div className="p-3 rounded-xl bg-emerald-50/70 dark:bg-emerald-500/10">
-              <div className="text-[11px] text-emerald-700 dark:text-emerald-300">Đạt chuẩn Fine-tune</div>
+              <div className="text-[11px] text-emerald-700 dark:text-emerald-300">{tr('Đạt chuẩn Fine-tune', 'Ready for Fine-Tune')}</div>
               <div className="text-lg font-bold font-mono text-emerald-700 dark:text-emerald-300">
                 {stats.ready_count} <span className="text-xs font-normal">({formatDuration(stats.ready_duration)})</span>
               </div>
             </div>
             <div className="p-3 rounded-xl bg-amber-50/70 dark:bg-amber-500/10">
-              <div className="text-[11px] text-amber-700 dark:text-amber-300">Chưa có văn bản</div>
+              <div className="text-[11px] text-amber-700 dark:text-amber-300">{tr('Chưa có văn bản', 'Missing Text')}</div>
               <div className="text-lg font-bold font-mono text-amber-700 dark:text-amber-300">
                 {stats.missing_text_count}
               </div>
             </div>
             <div className="p-3 rounded-xl bg-rose-50/70 dark:bg-rose-500/10">
-              <div className="text-[11px] text-rose-700 dark:text-rose-300">Lỗi thời lượng (&lt;3s / &gt;15s)</div>
+              <div className="text-[11px] text-rose-700 dark:text-rose-300">{tr('Lỗi thời lượng (<3s / >15s)', 'Duration Fail (<3s / >15s)')}</div>
               <div className="text-lg font-bold font-mono text-rose-700 dark:text-rose-300">{stats.fail_count}</div>
             </div>
             <div className="p-3 rounded-xl bg-indigo-50/70 dark:bg-indigo-500/10 col-span-2 sm:col-span-1">
               <div className="flex justify-between text-[11px] text-indigo-700 dark:text-indigo-300 mb-1">
-                <span>Mục tiêu 10 phút</span>
+                <span>{tr('Mục tiêu 10 phút', '10-Min Goal')}</span>
                 <span className="font-mono font-semibold">{stats.progress_10m_pct}%</span>
               </div>
               <div className="h-2 rounded-full bg-indigo-200/70 dark:bg-indigo-950 overflow-hidden mt-2">
@@ -402,10 +421,10 @@ export const DatasetView: React.FC<DatasetViewProps> = ({ onTrackReady, notify }
         <div className="px-4 pt-3 border-b border-slate-100 dark:border-slate-800 flex flex-wrap items-center justify-between gap-2">
           <div className="flex gap-1 flex-wrap">
             {[
-              { id: 'editor', label: '1. Cắt Audio & Gõ Text (Pro)', icon: AudioWaveform },
-              { id: 'teleprompter', label: '2. Thu âm theo kịch bản', icon: Mic },
-              { id: 'autosplit', label: '3. Tự động cắt nhanh', icon: Scissors },
-              { id: 'upload', label: '4. Tải nhiều clip & CSV', icon: Upload },
+              { id: 'editor', label: tr('1. Cắt Audio & Gõ Text (Pro)', '1. Pro Audio Slicer & Text'), icon: AudioWaveform },
+              { id: 'teleprompter', label: tr('2. Thu âm theo kịch bản', '2. Teleprompter Recording'), icon: Mic },
+              { id: 'autosplit', label: tr('3. Tự động cắt nhanh', '3. Quick Auto-Split'), icon: Scissors },
+              { id: 'upload', label: tr('4. Tải nhiều clip & CSV', '4. Bulk Clips & CSV'), icon: Upload },
             ].map((t) => {
               const Icon = t.icon;
               return (
@@ -430,11 +449,11 @@ export const DatasetView: React.FC<DatasetViewProps> = ({ onTrackReady, notify }
             <div className="flex items-center gap-3 pb-2 text-xs">
               <label className="inline-flex items-center gap-1.5 cursor-pointer">
                 <input type="checkbox" checked={autoTrim} onChange={(e) => setAutoTrim(e.target.checked)} />
-                Tự cắt khoảng lặng
+                {tr('Tự cắt khoảng lặng', 'Auto trim silence')}
               </label>
               <label className="inline-flex items-center gap-1.5 cursor-pointer">
                 <input type="checkbox" checked={autoDenoise} onChange={(e) => setAutoDenoise(e.target.checked)} />
-                Tự lọc nhiễu AI
+                {tr('Tự lọc nhiễu AI', 'Auto AI denoise')}
               </label>
             </div>
           )}
@@ -482,7 +501,7 @@ export const DatasetView: React.FC<DatasetViewProps> = ({ onTrackReady, notify }
                     <ChevronLeft className="w-3.5 h-3.5" />
                   </button>
                   <span>
-                    Câu {(promptIdx % Math.max(1, activePrompts.length)) + 1} / {activePrompts.length}
+                    {tr('Câu', 'Prompt')} {(promptIdx % Math.max(1, activePrompts.length)) + 1} / {activePrompts.length}
                   </span>
                   <button
                     type="button"
@@ -497,14 +516,18 @@ export const DatasetView: React.FC<DatasetViewProps> = ({ onTrackReady, notify }
               {/* Large Teleprompter Card */}
               <div className="p-6 rounded-2xl bg-gradient-to-br from-indigo-50/80 to-slate-50 dark:from-indigo-500/10 dark:to-slate-900/80 border border-indigo-200/70 dark:border-indigo-500/25 text-center space-y-4">
                 <div className="text-[11px] uppercase tracking-wider font-semibold text-indigo-600 dark:text-indigo-400">
-                  Đọc to, rõ ràng câu dưới đây (mục tiêu 4–12 giây)
+                  {tr('Đọc to, rõ ràng câu dưới đây (mục tiêu 4–12 giây)', 'Read clearly at a natural pace (target 4–12 seconds)')}
                 </div>
                 <p className="text-lg sm:text-xl font-medium leading-relaxed text-slate-900 dark:text-slate-100 max-w-3xl mx-auto">
                   “{currentPrompt}”
                 </p>
                 <div className="flex justify-center pt-2">
                   <AudioRecorder
-                    label={uploading ? 'Đang lưu & phân tích...' : 'Bấm để thu câu này'}
+                    label={
+                      uploading
+                        ? tr('Đang lưu & phân tích...', 'Saving & analyzing...')
+                        : tr('Bấm để thu câu này', 'Record This Prompt')
+                    }
                     disabled={uploading}
                     onRecorded={handleTeleprompterRecorded}
                   />
@@ -513,7 +536,7 @@ export const DatasetView: React.FC<DatasetViewProps> = ({ onTrackReady, notify }
 
               <details className="text-xs text-slate-500">
                 <summary className="cursor-pointer font-medium hover:text-indigo-600">
-                  Hoặc dán danh sách câu kịch bản riêng của bạn (mỗi dòng 1 câu)
+                  {tr('Hoặc dán danh sách câu kịch bản riêng của bạn (mỗi dòng 1 câu)', 'Or paste your own custom prompt list (one per line)')}
                 </summary>
                 <textarea
                   value={customPromptsText}
@@ -522,7 +545,7 @@ export const DatasetView: React.FC<DatasetViewProps> = ({ onTrackReady, notify }
                     setPromptIdx(0);
                   }}
                   rows={4}
-                  placeholder="Dán mỗi câu một dòng vào đây..."
+                  placeholder={tr('Dán mỗi câu một dòng vào đây...', 'Paste one sentence per line here...')}
                   className="mt-2 w-full p-3 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-900"
                 />
               </details>
@@ -532,12 +555,15 @@ export const DatasetView: React.FC<DatasetViewProps> = ({ onTrackReady, notify }
           {ingestTab === 'autosplit' && (
             <div className="space-y-4">
               <p className="text-xs text-slate-500">
-                Tải lên 1 file Podcast, ghi âm dài hoặc Video phỏng vấn của <strong>một người nói</strong> — hệ thống tự động tách theo khoảng lặng thành các clip 3–12 giây chuẩn Fine-tune và đo chất lượng âm thanh từng đoạn!
+                {tr(
+                  'Tải lên 1 file Podcast, ghi âm dài hoặc Video phỏng vấn của một người nói — hệ thống tự động tách theo khoảng lặng thành các clip 3–12 giây chuẩn Fine-tune và đo chất lượng âm thanh từng đoạn!',
+                  'Upload a single-speaker podcast, long recording, or video — automatically split on silence into clean 3–12s LoRA clips with acoustic quality metrics.'
+                )}
               </p>
               <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 text-xs">
                 <div className="p-3 rounded-xl bg-slate-50 dark:bg-slate-900/60">
                   <div className="flex justify-between mb-1">
-                    <span>Độ dài tối thiểu</span>
+                    <span>{tr('Độ dài tối thiểu', 'Min duration')}</span>
                     <span className="font-mono font-semibold">{splitMinSec}s</span>
                   </div>
                   <input
@@ -552,7 +578,7 @@ export const DatasetView: React.FC<DatasetViewProps> = ({ onTrackReady, notify }
                 </div>
                 <div className="p-3 rounded-xl bg-slate-50 dark:bg-slate-900/60">
                   <div className="flex justify-between mb-1">
-                    <span>Độ dài tối đa</span>
+                    <span>{tr('Độ dài tối đa', 'Max duration')}</span>
                     <span className="font-mono font-semibold">{splitMaxSec}s</span>
                   </div>
                   <input
@@ -567,7 +593,7 @@ export const DatasetView: React.FC<DatasetViewProps> = ({ onTrackReady, notify }
                 </div>
                 <div className="p-3 rounded-xl bg-slate-50 dark:bg-slate-900/60">
                   <div className="flex justify-between mb-1">
-                    <span>Ngưỡng cắt im lặng</span>
+                    <span>{tr('Ngưỡng cắt im lặng', 'Silence threshold')}</span>
                     <span className="font-mono font-semibold">-{splitSilenceDb} dB</span>
                   </div>
                   <input
@@ -600,7 +626,11 @@ export const DatasetView: React.FC<DatasetViewProps> = ({ onTrackReady, notify }
                 ) : (
                   <Scissors className="w-6 h-6 text-indigo-500" />
                 )}
-                <span>{uploading ? 'Đang phân tích & tách đoạn...' : 'Chọn file Audio / Video dài để tự động tách clip'}</span>
+                <span>
+                  {uploading
+                    ? tr('Đang phân tích & tách đoạn...', 'Analyzing & splitting...')
+                    : tr('Chọn file Audio / Video dài để tự động tách clip', 'Choose Long Audio / Video to Auto-Split')}
+                </span>
               </button>
             </div>
           )}
@@ -623,7 +653,7 @@ export const DatasetView: React.FC<DatasetViewProps> = ({ onTrackReady, notify }
                   className="w-full h-36 rounded-2xl border-2 border-dashed border-slate-200 dark:border-slate-800 hover:border-indigo-400 transition flex flex-col items-center justify-center gap-2 text-xs font-semibold"
                 >
                   {uploading ? <Loader2 className="w-6 h-6 animate-spin text-indigo-500" /> : <Upload className="w-6 h-6 text-indigo-500" />}
-                  Tải lên nhiều file audio (.wav, .mp3, .flac, .m4a)
+                  {tr('Tải lên nhiều file audio (.wav, .mp3, .flac, .m4a)', 'Upload Multiple Audio Clips (.wav, .mp3, .flac, .m4a)')}
                 </button>
               </div>
               <div className="space-y-2">
@@ -631,7 +661,10 @@ export const DatasetView: React.FC<DatasetViewProps> = ({ onTrackReady, notify }
                   value={csvText}
                   onChange={(e) => setCsvText(e.target.value)}
                   rows={4}
-                  placeholder={'Dán metadata.csv để khớp nhanh văn bản:\nclip_0001.wav|Xin chào các bạn.\nclip_0002.wav|Hôm nay trời rất đẹp.'}
+                  placeholder={tr(
+                    'Dán metadata.csv để khớp nhanh văn bản:\nclip_0001.wav|Xin chào các bạn.\nclip_0002.wav|Hôm nay trời rất đẹp.',
+                    'Paste metadata.csv to match transcripts:\nclip_0001.wav|Hello everyone.\nclip_0002.wav|Today is a wonderful day.'
+                  )}
                   className="w-full p-3 rounded-xl text-xs font-mono border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-900"
                 />
                 <button
@@ -640,7 +673,7 @@ export const DatasetView: React.FC<DatasetViewProps> = ({ onTrackReady, notify }
                   onClick={handleImportCsv}
                   className="px-4 py-1.5 rounded-xl text-xs font-semibold bg-indigo-600 text-white disabled:opacity-40"
                 >
-                  Áp dụng văn bản từ CSV
+                  {tr('Áp dụng văn bản từ CSV', 'Apply Transcripts from CSV')}
                 </button>
               </div>
             </div>
@@ -654,10 +687,10 @@ export const DatasetView: React.FC<DatasetViewProps> = ({ onTrackReady, notify }
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div className="flex items-center gap-1.5 flex-wrap text-xs">
               {[
-                { id: 'all', label: `Tất cả (${detail.clips.length})` },
-                { id: 'ready', label: `Đạt chuẩn (${stats?.ready_count || 0})` },
-                { id: 'missing_text', label: `Chưa có text (${stats?.missing_text_count || 0})` },
-                { id: 'issues', label: 'Cần kiểm tra' },
+                { id: 'all', label: `${tr('Tất cả', 'All')} (${detail.clips.length})` },
+                { id: 'ready', label: `${tr('Đạt chuẩn', 'Ready')} (${stats?.ready_count || 0})` },
+                { id: 'missing_text', label: `${tr('Chưa có text', 'No Text')} (${stats?.missing_text_count || 0})` },
+                { id: 'issues', label: tr('Cần kiểm tra', 'Needs Review') },
               ].map((f) => (
                 <button
                   key={f.id}
@@ -682,7 +715,7 @@ export const DatasetView: React.FC<DatasetViewProps> = ({ onTrackReady, notify }
                 className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl text-xs font-semibold border border-slate-200 dark:border-slate-700 bg-white dark:bg-[#111622] hover:bg-slate-50 dark:hover:bg-slate-800 disabled:opacity-40"
               >
                 <FileArchive className="w-3.5 h-3.5 text-indigo-500" />
-                Xuất file ZIP
+                {tr('Xuất file ZIP', 'Export ZIP')}
               </button>
               <button
                 type="button"
@@ -691,7 +724,7 @@ export const DatasetView: React.FC<DatasetViewProps> = ({ onTrackReady, notify }
                 className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl text-xs font-semibold bg-emerald-600 hover:bg-emerald-700 text-white shadow-sm disabled:opacity-40"
               >
                 {exporting ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <FolderOutput className="w-3.5 h-3.5" />}
-                Xuất thẳng vào finetune/dataset/
+                {tr('Xuất thẳng ra thư mục Fine-tune', 'Export to Fine-Tune Folder')}
               </button>
             </div>
           </div>
@@ -701,7 +734,7 @@ export const DatasetView: React.FC<DatasetViewProps> = ({ onTrackReady, notify }
             <div className="rounded-2xl border border-emerald-200 dark:border-emerald-500/30 bg-emerald-50/70 dark:bg-emerald-500/10 p-4 space-y-3">
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <div className="text-xs font-semibold text-emerald-800 dark:text-emerald-200">
-                  ✅ Đã xuất {exportRes.exported_clips} clip ({formatDuration(exportRes.total_duration)}) chuẩn VieNeu LoRA!
+                  ✅ {tr(`Đã xuất ${exportRes.exported_clips} clip`, `Exported ${exportRes.exported_clips} clip(s)`)} ({formatDuration(exportRes.total_duration)}) {tr('chuẩn VieNeu LoRA!', 'ready for VieNeu LoRA!')}
                   {exportRes.finetune_dir && <span className="font-mono ml-1">→ {exportRes.finetune_dir}</span>}
                 </div>
                 <a
@@ -710,7 +743,7 @@ export const DatasetView: React.FC<DatasetViewProps> = ({ onTrackReady, notify }
                   className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold bg-emerald-600 text-white hover:bg-emerald-700"
                 >
                   <Download className="w-3.5 h-3.5" />
-                  Tải ZIP Dataset
+                  {tr('Tải ZIP Dataset', 'Download ZIP Dataset')}
                 </a>
               </div>
 
@@ -726,7 +759,7 @@ export const DatasetView: React.FC<DatasetViewProps> = ({ onTrackReady, notify }
                       type="button"
                       onClick={() => {
                         navigator.clipboard.writeText(cmd);
-                        notify('Đã sao chép câu lệnh!', 'info');
+                        notify(tr('Đã sao chép câu lệnh!', 'Command copied!'), 'info');
                       }}
                       className="p-1 text-slate-400 hover:text-white shrink-0"
                     >
@@ -742,7 +775,10 @@ export const DatasetView: React.FC<DatasetViewProps> = ({ onTrackReady, notify }
           <div className="space-y-2.5">
             {filteredClips.length === 0 ? (
               <div className="rounded-2xl border border-slate-200/80 dark:border-slate-800 bg-white dark:bg-[#111622] p-10 text-center text-xs text-slate-400">
-                Chưa có clip nào trong bộ lọc này. Hãy thu âm bằng Teleprompter hoặc tải audio lên ở khung phía trên!
+                {tr(
+                  'Chưa có clip nào trong bộ lọc này. Hãy cắt audio bằng Bàn cắt Pro, thu âm Teleprompter hoặc tải audio lên ở khung phía trên!',
+                  'No clips in this filter yet. Slice existing audio in the Pro Slicer, record via Teleprompter, or upload audio clips above!'
+                )}
               </div>
             ) : (
               filteredClips.map((clip) => (
@@ -799,26 +835,26 @@ export const DatasetView: React.FC<DatasetViewProps> = ({ onTrackReady, notify }
       {showCreate && (
         <div className="fixed inset-0 z-50 bg-black/50 backdrop-blur-xs flex items-center justify-center p-4">
           <div className="w-full max-w-md rounded-2xl bg-white dark:bg-[#141926] border border-slate-200 dark:border-slate-800 p-5 shadow-xl space-y-4">
-            <h3 className="text-base font-semibold">Tạo bộ dữ liệu Fine-tune mới</h3>
+            <h3 className="text-base font-semibold">{tr('Tạo bộ dữ liệu Fine-tune mới', 'Create New Fine-Tune Dataset')}</h3>
             <div className="space-y-3">
               <div>
-                <label className="block text-xs text-slate-400 mb-1">Tên bộ dữ liệu</label>
+                <label className="block text-xs text-slate-400 mb-1">{tr('Tên bộ dữ liệu', 'Dataset Name')}</label>
                 <input
                   type="text"
                   value={newName}
                   onChange={(e) => setNewName(e.target.value)}
-                  placeholder="VD: Giọng kể chuyện Nam Bắc"
+                  placeholder={tr('VD: Giọng kể chuyện Nam Bắc', 'e.g. Warm Narrator Voice')}
                   autoFocus
                   className="w-full px-3.5 py-2 rounded-xl text-sm border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-900"
                 />
               </div>
               <div>
-                <label className="block text-xs text-slate-400 mb-1">Tên người nói (1 LoRA = 1 người nói)</label>
+                <label className="block text-xs text-slate-400 mb-1">{tr('Tên người nói (1 LoRA = 1 người nói)', 'Speaker Name (1 LoRA = 1 Speaker)')}</label>
                 <input
                   type="text"
                   value={newSpeaker}
                   onChange={(e) => setNewSpeaker(e.target.value)}
-                  placeholder="VD: Minh Anh"
+                  placeholder={tr('VD: Minh Anh', 'e.g. Alex')}
                   className="w-full px-3.5 py-2 rounded-xl text-sm border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-900"
                 />
               </div>
@@ -829,14 +865,14 @@ export const DatasetView: React.FC<DatasetViewProps> = ({ onTrackReady, notify }
                 onClick={() => setShowCreate(false)}
                 className="px-4 py-2 rounded-xl text-xs text-slate-500 hover:bg-slate-100 dark:hover:bg-slate-800"
               >
-                Huỷ
+                {tr('Huỷ', 'Cancel')}
               </button>
               <button
                 type="button"
                 onClick={handleCreateDataset}
                 className="px-4 py-2 rounded-xl text-xs font-semibold bg-indigo-600 hover:bg-indigo-700 text-white"
               >
-                Tạo mới
+                {tr('Tạo mới', 'Create')}
               </button>
             </div>
           </div>
@@ -867,21 +903,22 @@ const ClipRow: React.FC<ClipRowProps> = ({
   onTrim,
   onDelete,
 }) => {
+  const { tr } = useI18n();
   const [val, setVal] = useState(clip.text);
   useEffect(() => setVal(clip.text), [clip.text]);
 
   const statusBadge =
     clip.metrics.status === 'fail' ? (
       <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[11px] font-semibold bg-rose-100 text-rose-700 dark:bg-rose-500/20 dark:text-rose-300">
-        <XCircle className="w-3 h-3" /> Lỗi độ dài
+        <XCircle className="w-3 h-3" /> {tr('Lỗi độ dài', 'Duration Fail')}
       </span>
     ) : clip.metrics.status === 'warn' ? (
       <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[11px] font-semibold bg-amber-100 text-amber-700 dark:bg-amber-500/20 dark:text-amber-300">
-        <AlertTriangle className="w-3 h-3" /> Cảnh báo
+        <AlertTriangle className="w-3 h-3" /> {tr('Cảnh báo', 'Warning')}
       </span>
     ) : (
       <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[11px] font-semibold bg-emerald-100 text-emerald-700 dark:bg-emerald-500/20 dark:text-emerald-300">
-        <CheckCircle2 className="w-3 h-3" /> Đạt chuẩn
+        <CheckCircle2 className="w-3 h-3" /> {tr('Đạt chuẩn', 'Ready')}
       </span>
     );
 
@@ -908,7 +945,7 @@ const ClipRow: React.FC<ClipRowProps> = ({
         {statusBadge}
         {clip.denoised && (
           <span className="text-[10px] px-1.5 py-0.5 rounded bg-indigo-50 text-indigo-700 dark:bg-indigo-500/15 dark:text-indigo-300 font-medium">
-            Đã lọc nhiễu
+            {tr('Đã lọc nhiễu', 'Denoised')}
           </span>
         )}
 
@@ -919,35 +956,35 @@ const ClipRow: React.FC<ClipRowProps> = ({
             type="button"
             disabled={busy}
             onClick={onCrop}
-            title="Mở sóng âm để cắt chỉnh đầu/cuối chính xác"
+            title={tr('Mở sóng âm để cắt chỉnh đầu/cuối chính xác', 'Open waveform to precision-crop clip')}
             className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-[11px] font-medium border border-indigo-200 dark:border-indigo-500/40 text-indigo-600 dark:text-indigo-300 hover:bg-indigo-50 dark:hover:bg-indigo-500/15"
           >
-            <Crop className="w-3 h-3" /> Cắt chỉnh
+            <Crop className="w-3 h-3" /> {tr('Cắt chỉnh', 'Crop')}
           </button>
           <button
             type="button"
             disabled={busy}
             onClick={onTrim}
-            title="Cắt khoảng lặng đầu/cuối"
+            title={tr('Cắt khoảng lặng đầu/cuối', 'Trim leading/trailing silence')}
             className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-[11px] font-medium border border-slate-200 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-800"
           >
-            <Scissors className="w-3 h-3" /> Cắt lặng
+            <Scissors className="w-3 h-3" /> {tr('Cắt lặng', 'Trim')}
           </button>
           <button
             type="button"
             disabled={busy}
             onClick={onDenoise}
-            title="Lọc nhiễu AI (ONNX)"
+            title={tr('Lọc nhiễu AI (ONNX)', 'AI Denoise (ONNX)')}
             className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-[11px] font-medium border border-slate-200 dark:border-slate-700 hover:bg-emerald-50 hover:text-emerald-700 dark:hover:bg-emerald-500/15"
           >
             {busy ? <Loader2 className="w-3 h-3 animate-spin" /> : <Wand2 className="w-3 h-3" />}
-            Lọc nhiễu
+            {tr('Lọc nhiễu', 'Denoise')}
           </button>
           <button
             type="button"
             onClick={onDelete}
             className="p-1.5 rounded-lg text-slate-400 hover:text-rose-500"
-            title="Xoá clip"
+            title={tr('Xoá clip', 'Delete clip')}
           >
             <Trash2 className="w-3.5 h-3.5" />
           </button>
@@ -965,12 +1002,15 @@ const ClipRow: React.FC<ClipRowProps> = ({
               e.currentTarget.blur();
             }
           }}
-          placeholder="Nhập chính xác lời thoại (có dấu câu đầy đủ) rồi nhấn Enter để lưu..."
+          placeholder={tr(
+            'Nhập chính xác lời thoại (có dấu câu đầy đủ) rồi nhấn Enter để lưu...',
+            'Type exact transcript with punctuation and press Enter to save...'
+          )}
           className="flex-1 px-3 py-2 rounded-xl text-sm border border-slate-200 dark:border-slate-800 bg-slate-50/60 dark:bg-slate-900/50 focus:outline-none focus:ring-2 focus:ring-indigo-500/40"
         />
         {clip.phoneme_ok && (
           <span
-            title={`Phiên âm sea-g2p: ${clip.phonemes_preview}`}
+            title={`sea-g2p: ${clip.phonemes_preview}`}
             className="text-[11px] font-mono px-2 py-1 rounded-lg bg-slate-100 dark:bg-slate-800 text-emerald-600 dark:text-emerald-400 shrink-0"
           >
             G2P ✓

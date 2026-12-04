@@ -6,6 +6,7 @@ import {
   Database,
   Film,
   History,
+  Languages,
   Loader2,
   Menu,
   Mic2,
@@ -23,6 +24,7 @@ import {
   WorkspaceTab,
 } from './types';
 import { apiJson } from './lib/api';
+import { useI18n } from './lib/i18n';
 import { WaveformPlayer } from './components/WaveformPlayer';
 import { TtsView } from './views/TtsView';
 import { DialogueView } from './views/DialogueView';
@@ -38,17 +40,18 @@ interface Toast {
   type: 'info' | 'success' | 'error';
 }
 
-const NAV_ITEMS: { id: WorkspaceTab; label: string; desc: string; icon: any }[] = [
-  { id: 'tts', label: 'Đọc văn bản', desc: 'TTS · Cảm xúc · URL', icon: Sparkles },
-  { id: 'dialogue', label: 'Hội thoại & Podcast', desc: 'Nhiều giọng nhân vật', icon: Mic2 },
-  { id: 'audiobook', label: 'Truyện đọc MP3', desc: 'Xuất chương cho Web', icon: BookOpen },
-  { id: 'dubbing', label: 'SRT & Lồng tiếng Video', desc: 'Phụ đề & Ghép MP4', icon: Film },
-  { id: 'voicelab', label: 'Voice Lab', desc: 'Clone & Thư viện giọng', icon: UserPlus },
-  { id: 'dataset', label: 'Dataset Fine-tune', desc: 'Thu âm & Chuẩn hoá LoRA', icon: Database },
-  { id: 'history', label: 'Thư viện Audio', desc: 'Lịch sử & Tải xuống', icon: History },
+const NAV_ITEMS: { id: WorkspaceTab; labelVi: string; labelEn: string; descVi: string; descEn: string; icon: any }[] = [
+  { id: 'tts', labelVi: 'Đọc văn bản', labelEn: 'Text to Speech', descVi: 'TTS · Cảm xúc · URL', descEn: 'TTS · Emotions · URL', icon: Sparkles },
+  { id: 'dialogue', labelVi: 'Hội thoại & Podcast', labelEn: 'Dialogue & Podcast', descVi: 'Nhiều giọng nhân vật', descEn: 'Multi-speaker scripts', icon: Mic2 },
+  { id: 'audiobook', labelVi: 'Truyện đọc MP3', labelEn: 'Audiobook MP3', descVi: 'Xuất chương cho Web', descEn: 'Chapters · ID3 · ZIP', icon: BookOpen },
+  { id: 'dubbing', labelVi: 'SRT & Lồng tiếng Video', labelEn: 'SRT & Video Dubbing', descVi: 'Phụ đề & Ghép MP4', descEn: 'Subtitles & MP4 mux', icon: Film },
+  { id: 'voicelab', labelVi: 'Voice Lab', labelEn: 'Voice Lab', descVi: 'Clone & Thư viện giọng', descEn: 'Voice cloning & library', icon: UserPlus },
+  { id: 'dataset', labelVi: 'Dataset Fine-tune', labelEn: 'Fine-Tune Dataset', descVi: 'Cắt Audio & Chuẩn hoá LoRA', descEn: 'Pro Slicer & LoRA data', icon: Database },
+  { id: 'history', labelVi: 'Thư viện Audio', labelEn: 'Media Library', descVi: 'Lịch sử & Tải xuống', descEn: 'History & downloads', icon: History },
 ];
 
 export default function App() {
+  const { lang, toggleLang, tr } = useI18n();
   const [dark, setDark] = useState<boolean>(() => {
     const saved = localStorage.getItem('vieneu_studio_theme');
     if (saved) return saved === 'dark';
@@ -128,6 +131,10 @@ export default function App() {
     }
   }, [engineStatus?.state, fetchStatus, fetchVoices]);
 
+  useEffect(() => {
+    document.title = lang === 'en' ? 'VieNeu Studio — AI Voice Studio' : 'VieNeu Studio — Phòng thu Giọng nói AI';
+  }, [lang]);
+
   const handleSwitchEngine = async (profileId: string) => {
     setShowEngineMenu(false);
     try {
@@ -137,7 +144,7 @@ export default function App() {
       });
       setEngineStatus(st);
       fetchVoices();
-      notify(`Đang nạp ${st.profile.short_label}...`, 'info');
+      notify(tr(`Đang nạp ${st.profile.short_label}...`, `Loading ${st.profile.short_label}...`), 'info');
     } catch (err: any) {
       notify(err.message, 'error');
     }
@@ -148,21 +155,21 @@ export default function App() {
       const url = `/api/voices/${encodeURIComponent(voice.id)}/preview?t=${Date.now()}`;
       const res = await fetch(url);
       if (!res.ok) {
-        const err = await res.json().catch(() => ({ detail: 'Không thể nghe thử giọng này.' }));
+        const err = await res.json().catch(() => ({ detail: tr('Không thể nghe thử giọng này.', 'Unable to preview this voice.') }));
         throw new Error(err.detail);
       }
       const blob = await res.blob();
       const objUrl = URL.createObjectURL(blob);
       setActiveTrack({
         id: `preview_${voice.id}_${Date.now()}`,
-        title: `Nghe thử · ${voice.name}`,
+        title: `${tr('Nghe thử', 'Preview')} · ${voice.name}`,
         subtitle: voice.description || voice.region,
         url: objUrl,
         format: 'wav',
         autoPlay: true,
       });
     } catch (err: any) {
-      notify(err.message || 'Lỗi nghe thử giọng', 'error');
+      notify(err.message || tr('Lỗi nghe thử giọng', 'Voice preview failed'), 'error');
     }
   };
 
@@ -188,7 +195,7 @@ export default function App() {
           </div>
           <div>
             <div className="text-sm font-bold tracking-tight leading-none">VieNeu Studio</div>
-            <div className="text-[11px] text-slate-400 mt-1">Phòng thu Giọng nói AI</div>
+            <div className="text-[11px] text-slate-400 mt-1">{tr('Phòng thu Giọng nói AI', 'AI Voice Studio')}</div>
           </div>
         </div>
 
@@ -210,8 +217,8 @@ export default function App() {
               >
                 <Icon className={`w-4 h-4 shrink-0 ${active ? 'text-indigo-600 dark:text-indigo-400' : ''}`} />
                 <div className="min-w-0 flex-1">
-                  <div className="text-xs font-semibold truncate">{item.label}</div>
-                  <div className="text-[10px] opacity-70 truncate">{item.desc}</div>
+                  <div className="text-xs font-semibold truncate">{tr(item.labelVi, item.labelEn)}</div>
+                  <div className="text-[10px] opacity-70 truncate">{tr(item.descVi, item.descEn)}</div>
                 </div>
                 {item.id === 'history' && historyItems.length > 0 && (
                   <span className="text-[10px] font-mono px-1.5 py-0.5 rounded-md bg-slate-200/70 dark:bg-slate-800 text-slate-600 dark:text-slate-300">
@@ -227,7 +234,7 @@ export default function App() {
         <div className="p-3 border-t border-slate-100 dark:border-slate-800/80 text-[11px] text-slate-400 flex items-center justify-between">
           <span className="flex items-center gap-1.5 truncate">
             <Cpu className="w-3.5 h-3.5 shrink-0" />
-            <span className="truncate">{engineStatus?.hardware || 'Đang kiểm tra...'}</span>
+            <span className="truncate">{engineStatus?.hardware || tr('Đang kiểm tra...', 'Detecting...')}</span>
           </span>
           <span className="font-mono shrink-0">{engineStatus ? `${engineStatus.sample_rate / 1000}kHz` : ''}</span>
         </div>
@@ -260,7 +267,7 @@ export default function App() {
                     }`}
                   >
                     <Icon className="w-4 h-4" />
-                    {item.label}
+                    {tr(item.labelVi, item.labelEn)}
                   </button>
                 );
               })}
@@ -282,8 +289,8 @@ export default function App() {
             >
               <Menu className="w-5 h-5" />
             </button>
-            <h1 className="text-sm sm:text-base font-bold truncate">{activeNav.label}</h1>
-            <span className="hidden sm:inline text-xs text-slate-400">· {activeNav.desc}</span>
+            <h1 className="text-sm sm:text-base font-bold truncate">{tr(activeNav.labelVi, activeNav.labelEn)}</h1>
+            <span className="hidden sm:inline text-xs text-slate-400">· {tr(activeNav.descVi, activeNav.descEn)}</span>
           </div>
 
           <div className="flex items-center gap-2.5">
@@ -300,12 +307,12 @@ export default function App() {
                 </span>
                 <span className="hidden sm:inline text-slate-400">
                   {engineStatus?.state === 'loading'
-                    ? `Đang nạp (${engineStatus.load_elapsed || 0}s)...`
+                    ? tr(`Đang nạp (${engineStatus.load_elapsed || 0}s)...`, `Loading (${engineStatus.load_elapsed || 0}s)...`)
                     : engineStatus?.state === 'ready'
-                      ? 'Sẵn sàng'
+                      ? tr('Sẵn sàng', 'Ready')
                       : engineStatus?.state === 'error'
-                        ? 'Lỗi'
-                        : 'Chờ'}
+                        ? tr('Lỗi', 'Error')
+                        : tr('Chờ', 'Idle')}
                 </span>
                 {engineStatus?.state === 'loading' && <Loader2 className="w-3 h-3 animate-spin text-amber-500" />}
               </button>
@@ -315,7 +322,7 @@ export default function App() {
                   <div className="fixed inset-0 z-30" onClick={() => setShowEngineMenu(false)} />
                   <div className="absolute right-0 mt-2 w-80 z-40 rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-[#131926] shadow-xl p-2 space-y-1">
                     <div className="px-3 py-1.5 text-[11px] font-semibold uppercase tracking-wider text-slate-400">
-                      Chọn mô hình giọng nói
+                      {tr('Chọn mô hình giọng nói', 'Select TTS Model')}
                     </div>
                     {(engineStatus?.profiles || []).map((p) => {
                       const active = p.id === engineStatus?.profile_id;
@@ -331,11 +338,11 @@ export default function App() {
                           }`}
                         >
                           <div className="flex items-center justify-between text-xs font-semibold">
-                            <span>{p.label}</span>
-                            {active && <span className="text-[10px] text-indigo-600 dark:text-indigo-400">Đang chọn</span>}
+                            <span>{lang === 'en' ? p.label_en || p.label : p.label}</span>
+                            {active && <span className="text-[10px] text-indigo-600 dark:text-indigo-400">{tr('Đang chọn', 'Active')}</span>}
                           </div>
                           <div className="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5 leading-snug">
-                            {p.description}
+                            {lang === 'en' ? p.description_en || p.description : p.description}
                           </div>
                         </button>
                       );
@@ -350,11 +357,26 @@ export default function App() {
               )}
             </div>
 
+            {/* Language Toggle (VI / EN) */}
+            <button
+              type="button"
+              onClick={toggleLang}
+              title={lang === 'vi' ? 'Switch interface to English' : 'Chuyển giao diện sang Tiếng Việt'}
+              className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl text-xs font-semibold border border-slate-200 dark:border-slate-800 bg-slate-50 hover:bg-slate-100 dark:bg-slate-900 dark:hover:bg-slate-800 text-slate-700 dark:text-slate-200 transition"
+            >
+              <Languages className="w-3.5 h-3.5 text-indigo-500" />
+              <span className="font-mono uppercase">{lang}</span>
+            </button>
+
             {/* Light / Dark Theme Toggle */}
             <button
               type="button"
               onClick={() => setDark(!dark)}
-              title={dark ? 'Chuyển sang giao diện Sáng' : 'Chuyển sang giao diện Tối'}
+              title={
+                dark
+                  ? tr('Chuyển sang giao diện Sáng', 'Switch to Light theme')
+                  : tr('Chuyển sang giao diện Tối', 'Switch to Dark theme')
+              }
               className="p-2 rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50 hover:bg-slate-100 dark:bg-slate-900 dark:hover:bg-slate-800 text-slate-600 dark:text-slate-300 transition"
             >
               {dark ? <Sun className="w-4 h-4 text-amber-400" /> : <Moon className="w-4 h-4" />}
@@ -413,7 +435,10 @@ export default function App() {
               onUseVoiceInTts={(vid) => {
                 setSelectedVoice(vid);
                 setTab('tts');
-                notify(`Đã chọn giọng "${vid}" cho Đọc văn bản.`, 'info');
+                notify(
+                  tr(`Đã chọn giọng "${vid}" cho Đọc văn bản.`, `Selected voice "${vid}" for Text to Speech.`),
+                  'info'
+                );
               }}
               onPreviewVoice={handlePreviewVoice}
               onTrackReady={setActiveTrack}

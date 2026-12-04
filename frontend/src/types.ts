@@ -1,11 +1,13 @@
 export interface EngineProfile {
   id: string;
   label: string;
+  label_en?: string;
   short_label: string;
   mode: string;
   precision: string;
   sample_rate: number;
   description: string;
+  description_en?: string;
 }
 
 export interface EngineStatus {

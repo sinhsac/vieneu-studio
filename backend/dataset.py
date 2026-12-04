@@ -101,6 +101,25 @@ TELEPROMPTER_PACKS: List[Dict[str, Any]] = [
             "Mọi dữ liệu đều được lưu cục bộ trên máy tính của bạn, đảm bảo tốc độ truy cập nhanh và chủ động hoàn toàn.",
         ],
     },
+    {
+        "id": "balanced_en",
+        "name": "Balanced English Pack (12 prompts)",
+        "description": "Phonetically diverse English sentences covering narration, numbers, and natural intonation.",
+        "prompts": [
+            "Good morning everyone, welcome to VieNeu Studio, where clear speech meets effortless production.",
+            "Autumn mornings in the city feel crisp and calm as sunlight filters through the golden leaves.",
+            "Today's forecast calls for twenty-six degrees Celsius with a gentle breeze from the east.",
+            "To achieve a natural narration style, keep a steady breathing rhythm and clear articulation.",
+            "The express train departed at seven thirty sharp, carrying hundreds of eager travelers.",
+            "Do you believe modern artificial intelligence can make everyday learning much more engaging?",
+            "Inside the small kitchen, the aroma of freshly roasted coffee mixed with warm sourdough bread.",
+            "Great books do not only expand our knowledge; they quietly shape how we see the world.",
+            "According to recent studio benchmarks, quantized ONNX inference runs up to three times faster on CPU.",
+            "Always double-check your punctuation because commas and periods directly guide pacing and pauses.",
+            "Just ten to twenty minutes of clean single-speaker audio is enough to fine-tune a custom LoRA voice.",
+            "Thank you for listening all the way to the end, and we will see you in the next episode!",
+        ],
+    },
 ]
 
 

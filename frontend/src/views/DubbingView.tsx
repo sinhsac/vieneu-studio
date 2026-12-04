@@ -14,6 +14,7 @@ import {
 } from 'lucide-react';
 import { ActiveTrack, HistoryItem, SrtCue, Voice } from '../types';
 import { apiJson, formatBytes, formatDuration, formatMs, streamSSE } from '../lib/api';
+import { useI18n } from '../lib/i18n';
 
 interface DubbingViewProps {
   voices: Voice[];
@@ -44,6 +45,7 @@ export const DubbingView: React.FC<DubbingViewProps> = ({
   onHistoryChanged,
   notify,
 }) => {
+  const { tr } = useI18n();
   const [title, setTitle] = useState('Video lồng tiếng Việt');
   const [video, setVideo] = useState<UploadedVideo | null>(null);
   const [uploadingVideo, setUploadingVideo] = useState(false);
@@ -76,8 +78,8 @@ export const DubbingView: React.FC<DubbingViewProps> = ({
       fd.append('file', file);
       const res = await apiJson<UploadedVideo>('/api/dub/upload-video', { method: 'POST', body: fd });
       setVideo(res);
-      setTitle(`Lồng tiếng - ${file.name.replace(/\.[^.]+$/, '')}`);
-      notify(`Đã nạp video ${file.name} (${res.width}x${res.height})`, 'success');
+      setTitle(`${tr('Lồng tiếng', 'Dubbed')} - ${file.name.replace(/\.[^.]+$/, '')}`);
+      notify(tr(`Đã nạp video ${file.name} (${res.width}x${res.height})`, `Loaded video ${file.name} (${res.width}x${res.height})`), 'success');
     } catch (err: any) {
       notify(err.message, 'error');
     } finally {
@@ -98,7 +100,7 @@ export const DubbingView: React.FC<DubbingViewProps> = ({
         body: JSON.stringify({ srt_text: raw }),
       });
       setCues(res.cues || []);
-      notify(`Đã nhận diện ${res.count} câu phụ đề!`, 'success');
+      notify(tr(`Đã nhận diện ${res.count} câu phụ đề!`, `Parsed ${res.count} subtitle cues!`), 'success');
     } catch (err: any) {
       notify(err.message, 'error');
     }
@@ -117,7 +119,7 @@ export const DubbingView: React.FC<DubbingViewProps> = ({
       const res = await apiJson('/api/srt/sample');
       setSrtRaw(res.srt_text || '');
       setCues(res.cues || []);
-      notify(`Đã nạp file SRT mẫu (${res.cues?.length || 0} câu).`, 'info');
+      notify(tr(`Đã nạp file SRT mẫu (${res.cues?.length || 0} câu).`, `Loaded sample SRT (${res.cues?.length || 0} cues).`), 'info');
     } catch (err: any) {
       notify(err.message, 'error');
     }
@@ -125,12 +127,12 @@ export const DubbingView: React.FC<DubbingViewProps> = ({
 
   const handleRenderDub = async () => {
     if (!cues.length) {
-      notify('Hãy tải file .srt hoặc dán phụ đề trước.', 'error');
+      notify(tr('Hãy tải file .srt hoặc dán phụ đề trước.', 'Please upload or paste an .srt subtitle file first.'), 'error');
       return;
     }
     setRunning(true);
     setProgress(4);
-    setStatusMsg('Đang bắt đầu tổng hợp phụ đề...');
+    setStatusMsg(tr('Đang bắt đầu tổng hợp phụ đề...', 'Starting subtitle dubbing...'));
     setResultAudio(null);
     setResultVideo(null);
     setTimingNote('');
@@ -162,7 +164,7 @@ export const DubbingView: React.FC<DubbingViewProps> = ({
         setResultAudio(res.audio || null);
         setResultVideo(res.video || null);
         setTimingNote(res.timing_note || '');
-        setStatusMsg(`Hoàn tất ${res.cue_count} câu trong ${res.elapsed}s.`);
+        setStatusMsg(tr(`Hoàn tất ${res.cue_count} câu trong ${res.elapsed}s.`, `Completed ${res.cue_count} cues in ${res.elapsed}s.`));
         if (res.audio && !res.video) {
           onTrackReady({
             id: res.audio.id,
@@ -177,12 +179,14 @@ export const DubbingView: React.FC<DubbingViewProps> = ({
         }
         onHistoryChanged();
         notify(
-          res.video ? 'Đã xuất Video lồng tiếng MP4 hoàn chỉnh!' : 'Đã xuất audio lồng tiếng SRT!',
+          res.video
+            ? tr('Đã xuất Video lồng tiếng MP4 hoàn chỉnh!', 'Dubbed MP4 video exported!')
+            : tr('Đã xuất audio lồng tiếng SRT!', 'SRT dubbed audio exported!'),
           'success'
         );
       }
     } catch (err: any) {
-      notify(err.message || 'Lỗi lồng tiếng', 'error');
+      notify(err.message || tr('Lỗi lồng tiếng', 'Dubbing failed'), 'error');
     } finally {
       setRunning(false);
       setJobId(null);
@@ -198,7 +202,7 @@ export const DubbingView: React.FC<DubbingViewProps> = ({
           <div className="flex items-center justify-between">
             <h3 className="text-sm font-semibold flex items-center gap-2">
               <Film className="w-4 h-4 text-indigo-500" />
-              Video nguồn (Tuỳ chọn)
+              {tr('Video nguồn (Tuỳ chọn)', 'Source Video (Optional)')}
             </h3>
             <input
               ref={videoInputRef}
@@ -214,7 +218,7 @@ export const DubbingView: React.FC<DubbingViewProps> = ({
               className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold bg-indigo-50 text-indigo-700 hover:bg-indigo-100 dark:bg-indigo-500/15 dark:text-indigo-300 transition"
             >
               {uploadingVideo ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Upload className="w-3.5 h-3.5" />}
-              {video ? 'Đổi video' : 'Tải lên Video'}
+              {video ? tr('Đổi video', 'Change Video') : tr('Tải lên Video', 'Upload Video')}
             </button>
           </div>
 
@@ -238,7 +242,7 @@ export const DubbingView: React.FC<DubbingViewProps> = ({
                   <div className="flex justify-between mb-1">
                     <span className="flex items-center gap-1.5 font-medium">
                       <Volume2 className="w-3.5 h-3.5 text-slate-400" />
-                      Âm lượng tiếng gốc video (Nhạc nền/SFX)
+                      {tr('Âm lượng tiếng gốc video (Nhạc nền/SFX)', 'Original video audio volume (BGM/SFX)')}
                     </span>
                     <span className="font-mono font-semibold text-indigo-600 dark:text-indigo-400">
                       {Math.round(originalVolume * 100)}%
@@ -254,12 +258,14 @@ export const DubbingView: React.FC<DubbingViewProps> = ({
                     className="w-full"
                   />
                   <div className="text-[11px] text-slate-400">
-                    {originalVolume === 0 ? 'Tắt hoàn toàn âm thanh gốc' : 'Giữ nhẹ nhạc nền & hiệu ứng gốc phía sau giọng lồng'}
+                    {originalVolume === 0
+                      ? tr('Tắt hoàn toàn âm thanh gốc', 'Mute original audio completely')
+                      : tr('Giữ nhẹ nhạc nền & hiệu ứng gốc phía sau giọng lồng', 'Keep subtle original BGM & SFX under dubbed voice')}
                   </div>
                 </div>
                 <div>
                   <div className="flex justify-between mb-1">
-                    <span className="font-medium">Âm lượng giọng lồng tiếng Việt</span>
+                    <span className="font-medium">{tr('Âm lượng giọng lồng tiếng', 'Dubbed voice volume')}</span>
                     <span className="font-mono font-semibold">{Math.round(dubVolume * 100)}%</span>
                   </div>
                   <input
@@ -281,10 +287,10 @@ export const DubbingView: React.FC<DubbingViewProps> = ({
             >
               <Film className="w-8 h-8 text-slate-300 dark:text-slate-600 mx-auto" />
               <div className="text-xs font-medium text-slate-600 dark:text-slate-300">
-                Kéo thả hoặc chọn file Video (.mp4, .mkv, .mov, .webm)
+                {tr('Kéo thả hoặc chọn file Video (.mp4, .mkv, .mov, .webm)', 'Click or drop a Video file (.mp4, .mkv, .mov, .webm)')}
               </div>
               <div className="text-[11px] text-slate-400">
-                Bỏ trống nếu bạn chỉ cần xuất file Audio (.mp3/.wav) từ phụ đề .srt
+                {tr('Bỏ trống nếu bạn chỉ cần xuất file Audio (.mp3/.wav) từ phụ đề .srt', 'Leave empty to export Audio (.mp3/.wav) only from .srt subtitles')}
               </div>
             </div>
           )}
@@ -295,7 +301,7 @@ export const DubbingView: React.FC<DubbingViewProps> = ({
           <div className="flex flex-wrap items-center justify-between gap-2">
             <h3 className="text-sm font-semibold flex items-center gap-2">
               <FileText className="w-4 h-4 text-indigo-500" />
-              Phụ đề SRT & Cấu hình lồng tiếng
+              {tr('Phụ đề SRT & Cấu hình lồng tiếng', 'SRT Subtitles & Dubbing Settings')}
             </h3>
             <div className="flex items-center gap-2">
               <input
@@ -310,7 +316,7 @@ export const DubbingView: React.FC<DubbingViewProps> = ({
                 onClick={loadSampleSrt}
                 className="px-3 py-1.5 rounded-xl text-xs font-medium text-slate-600 hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-slate-800"
               >
-                Nạp SRT mẫu
+                {tr('Nạp SRT mẫu', 'Load Sample SRT')}
               </button>
               <button
                 type="button"
@@ -318,14 +324,14 @@ export const DubbingView: React.FC<DubbingViewProps> = ({
                 className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold bg-indigo-50 text-indigo-700 hover:bg-indigo-100 dark:bg-indigo-500/15 dark:text-indigo-300"
               >
                 <Upload className="w-3.5 h-3.5" />
-                Tải file .srt
+                {tr('Tải file .srt', 'Upload .srt')}
               </button>
             </div>
           </div>
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div>
-              <label className="block text-xs font-medium text-slate-400 mb-1">Giọng lồng tiếng</label>
+              <label className="block text-xs font-medium text-slate-400 mb-1">{tr('Giọng lồng tiếng', 'Dubbing Voice')}</label>
               <select
                 value={selectedVoice}
                 onChange={(e) => onSelectVoice(e.target.value)}
@@ -340,14 +346,14 @@ export const DubbingView: React.FC<DubbingViewProps> = ({
               </select>
             </div>
             <div>
-              <label className="block text-xs font-medium text-slate-400 mb-1">Chế độ khớp thời gian</label>
+              <label className="block text-xs font-medium text-slate-400 mb-1">{tr('Chế độ khớp thời gian', 'Timing Mode')}</label>
               <select
                 value={keepTiming ? 'timeline' : 'concat'}
                 onChange={(e) => setKeepTiming(e.target.value === 'timeline')}
                 className="w-full px-3 py-2 rounded-xl text-sm border border-slate-200 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-900/60"
               >
-                <option value="timeline">Khớp đúng mốc thời gian SRT (Tự đẩy nhẹ nếu dài)</option>
-                <option value="concat">Nối liền liên tục (cách {gapSec}s mỗi câu)</option>
+                <option value="timeline">{tr('Khớp đúng mốc thời gian SRT (Tự đẩy nhẹ nếu dài)', 'Match SRT timestamps (auto-shift on overrun)')}</option>
+                <option value="concat">{tr(`Nối liền liên tục (cách ${gapSec}s mỗi câu)`, `Concatenate back-to-back (${gapSec}s gap)`)}</option>
               </select>
             </div>
           </div>
@@ -357,7 +363,10 @@ export const DubbingView: React.FC<DubbingViewProps> = ({
             onChange={(e) => setSrtRaw(e.target.value)}
             onBlur={() => srtRaw.trim() && cues.length === 0 && parseSrtText(srtRaw)}
             rows={4}
-            placeholder={`Dán nội dung .srt vào đây, ví dụ:\n1\n00:00:00,500 --> 00:00:03,500\nXin chào các bạn đã đến với video hôm nay.`}
+            placeholder={tr(
+              'Dán nội dung .srt vào đây, ví dụ:\n1\n00:00:00,500 --> 00:00:03,500\nXin chào các bạn đã đến với video hôm nay.',
+              'Paste .srt subtitles here, e.g.:\n1\n00:00:00,500 --> 00:00:03,500\nWelcome everyone to today’s video.'
+            )}
             className="w-full p-3 rounded-xl text-xs font-mono border border-slate-200 dark:border-slate-800 bg-slate-50/50 dark:bg-slate-900/50 focus:outline-none focus:ring-2 focus:ring-indigo-500/40"
           />
           <div className="flex flex-wrap items-center justify-between gap-2">
@@ -367,7 +376,7 @@ export const DubbingView: React.FC<DubbingViewProps> = ({
               disabled={!srtRaw.trim()}
               className="px-3.5 py-1.5 rounded-xl text-xs font-semibold border border-slate-200 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800 disabled:opacity-40"
             >
-              Phân tích sang bảng chỉnh sửa ({cues.length} câu)
+              {tr(`Phân tích sang bảng chỉnh sửa (${cues.length} câu)`, `Parse to Cue Table (${cues.length} cues)`)}
             </button>
 
             <div className="flex items-center gap-2">
@@ -387,7 +396,7 @@ export const DubbingView: React.FC<DubbingViewProps> = ({
                   className="inline-flex items-center gap-2 px-5 py-2 rounded-xl text-xs font-semibold bg-rose-600 hover:bg-rose-700 text-white"
                 >
                   <Square className="w-3.5 h-3.5 fill-current" />
-                  Dừng
+                  {tr('Dừng', 'Stop')}
                 </button>
               ) : (
                 <button
@@ -397,7 +406,7 @@ export const DubbingView: React.FC<DubbingViewProps> = ({
                   className="inline-flex items-center gap-2 px-5 py-2 rounded-xl text-xs font-semibold bg-indigo-600 hover:bg-indigo-700 text-white shadow-sm disabled:opacity-40"
                 >
                   <Sparkles className="w-4 h-4" />
-                  {video ? 'Lồng tiếng & Xuất Video MP4' : 'Tạo Audio từ SRT'}
+                  {video ? tr('Lồng tiếng & Xuất Video MP4', 'Dub & Export MP4 Video') : tr('Tạo Audio từ SRT', 'Generate Audio from SRT')}
                 </button>
               )}
             </div>
@@ -429,7 +438,7 @@ export const DubbingView: React.FC<DubbingViewProps> = ({
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div>
               <h3 className="text-sm font-semibold text-emerald-900 dark:text-emerald-200">
-                Kết quả lồng tiếng sẵn sàng!
+                {tr('Kết quả lồng tiếng sẵn sàng!', 'Dubbing output is ready!')}
               </h3>
               {timingNote && <p className="text-xs text-emerald-700 dark:text-emerald-300 mt-0.5">{timingNote}</p>}
             </div>
@@ -453,7 +462,7 @@ export const DubbingView: React.FC<DubbingViewProps> = ({
                     className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-semibold bg-white dark:bg-slate-900 border border-emerald-300 dark:border-emerald-700"
                   >
                     <Play className="w-3.5 h-3.5 fill-current" />
-                    Nghe Audio lồng
+                    {tr('Nghe Audio lồng', 'Play Dub Audio')}
                   </button>
                   <a
                     href={resultAudio.url}
@@ -461,7 +470,7 @@ export const DubbingView: React.FC<DubbingViewProps> = ({
                     className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-semibold bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700"
                   >
                     <Download className="w-3.5 h-3.5" />
-                    Tải Audio ({resultAudio.format.toUpperCase()})
+                    {tr('Tải Audio', 'Download Audio')} ({resultAudio.format.toUpperCase()})
                   </a>
                 </>
               )}
@@ -472,7 +481,7 @@ export const DubbingView: React.FC<DubbingViewProps> = ({
                   className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl text-xs font-semibold bg-emerald-600 hover:bg-emerald-700 text-white"
                 >
                   <Download className="w-3.5 h-3.5" />
-                  Tải Video MP4 ({formatBytes(resultVideo.size_bytes)})
+                  {tr('Tải Video MP4', 'Download MP4')} ({formatBytes(resultVideo.size_bytes)})
                 </a>
               )}
             </div>
@@ -492,7 +501,9 @@ export const DubbingView: React.FC<DubbingViewProps> = ({
       {cues.length > 0 && (
         <div className="rounded-2xl border border-slate-200/80 dark:border-slate-800 bg-white dark:bg-[#111622] overflow-hidden shadow-xs">
           <div className="px-4 py-3 border-b border-slate-100 dark:border-slate-800 flex items-center justify-between">
-            <span className="text-xs font-semibold">Chỉnh sửa từng câu phụ đề ({cues.length} câu)</span>
+            <span className="text-xs font-semibold">
+              {tr(`Chỉnh sửa từng câu phụ đề (${cues.length} câu)`, `Edit Subtitle Cues (${cues.length} cues)`)}
+            </span>
             <button
               type="button"
               onClick={() => {
@@ -505,7 +516,7 @@ export const DubbingView: React.FC<DubbingViewProps> = ({
               }}
               className="inline-flex items-center gap-1 text-xs font-semibold text-indigo-600 dark:text-indigo-400"
             >
-              <Plus className="w-3.5 h-3.5" /> Thêm câu
+              <Plus className="w-3.5 h-3.5" /> {tr('Thêm câu', 'Add Cue')}
             </button>
           </div>
 
