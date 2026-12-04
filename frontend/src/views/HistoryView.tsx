@@ -2,6 +2,7 @@ import React, { useMemo, useState } from 'react';
 import {
   BookOpen,
   Download,
+  FileSpreadsheet,
   Film,
   Mic2,
   Play,
@@ -30,6 +31,7 @@ const KIND_META: Record<string, { labelVi: string; labelEn: string; icon: any; b
   audiobook: { labelVi: 'Truyện đọc', labelEn: 'Audiobook', icon: BookOpen, badge: 'bg-amber-50 text-amber-700 dark:bg-amber-500/15 dark:text-amber-300' },
   srt: { labelVi: 'SRT Audio', labelEn: 'SRT Audio', icon: Subtitles, badge: 'bg-sky-50 text-sky-700 dark:bg-sky-500/15 dark:text-sky-300' },
   video_dub: { labelVi: 'Video lồng tiếng', labelEn: 'Dubbed Video', icon: Film, badge: 'bg-emerald-50 text-emerald-700 dark:bg-emerald-500/15 dark:text-emerald-300' },
+  batch: { labelVi: 'Batch ZIP', labelEn: 'Batch ZIP', icon: FileSpreadsheet, badge: 'bg-rose-50 text-rose-700 dark:bg-rose-500/15 dark:text-rose-300' },
 };
 
 export const HistoryView: React.FC<HistoryViewProps> = ({

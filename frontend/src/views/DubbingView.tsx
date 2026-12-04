@@ -4,6 +4,7 @@ import {
   FileText,
   Film,
   Loader2,
+  Mic,
   Play,
   Plus,
   Sparkles,
@@ -15,6 +16,7 @@ import {
 import { ActiveTrack, HistoryItem, SrtCue, Voice } from '../types';
 import { apiJson, formatBytes, formatDuration, formatMs, streamSSE } from '../lib/api';
 import { useI18n } from '../lib/i18n';
+import { AudioMasteringControls } from '../components/AudioMasteringControls';
 
 interface DubbingViewProps {
   voices: Voice[];
@@ -56,7 +58,12 @@ export const DubbingView: React.FC<DubbingViewProps> = ({
   const [gapSec, setGapSec] = useState(0.45);
   const [originalVolume, setOriginalVolume] = useState(0.15);
   const [dubVolume, setDubVolume] = useState(1.0);
+  const [duckOriginal, setDuckOriginal] = useState(true);
+  const [mastering, setMastering] = useState('youtube');
+  const [bgmId, setBgmId] = useState('');
+  const [bgmVolume, setBgmVolume] = useState(0.14);
   const [audioFmt, setAudioFmt] = useState<'mp3' | 'wav'>('mp3');
+  const [autoTranscribing, setAutoTranscribing] = useState(false);
 
   const [running, setRunning] = useState(false);
   const [progress, setProgress] = useState(0);
@@ -125,6 +132,33 @@ export const DubbingView: React.FC<DubbingViewProps> = ({
     }
   };
 
+  const handleAutoSrtFromVideo = async () => {
+    if (!video) return;
+    setAutoTranscribing(true);
+    try {
+      const res = await apiJson<{ srt_text: string; cues: SrtCue[]; count: number; language?: string }>(
+        '/api/dub/auto-srt',
+        {
+          method: 'POST',
+          body: JSON.stringify({ video_id: video.video_id }),
+        }
+      );
+      setSrtRaw(res.srt_text || '');
+      setCues(res.cues || []);
+      notify(
+        tr(
+          `Whisper đã trích xuất ${res.count} dòng phụ đề SRT! Bạn có thể sửa lại trước khi lồng tiếng.`,
+          `Whisper generated ${res.count} timed SRT cues! Edit them if needed before dubbing.`
+        ),
+        'success'
+      );
+    } catch (err: any) {
+      notify(err.message || tr('Lỗi nhận dạng giọng nói từ video', 'Auto-SRT failed'), 'error');
+    } finally {
+      setAutoTranscribing(false);
+    }
+  };
+
   const handleRenderDub = async () => {
     if (!cues.length) {
       notify(tr('Hãy tải file .srt hoặc dán phụ đề trước.', 'Please upload or paste an .srt subtitle file first.'), 'error');
@@ -150,6 +184,10 @@ export const DubbingView: React.FC<DubbingViewProps> = ({
           video_id: video?.video_id || null,
           original_volume: originalVolume,
           dub_volume: dubVolume,
+          duck_original: duckOriginal,
+          mastering,
+          bgm_id: bgmId || undefined,
+          bgm_volume: bgmVolume,
           title,
         },
         (ev) => {
@@ -278,7 +316,38 @@ export const DubbingView: React.FC<DubbingViewProps> = ({
                     className="w-full"
                   />
                 </div>
+                <div className="flex flex-wrap items-center justify-between gap-2 pt-1 border-t border-slate-200/70 dark:border-slate-800">
+                  <label className="inline-flex items-center gap-1.5 cursor-pointer">
+                    <input
+                      type="checkbox"
+                      checked={duckOriginal}
+                      onChange={(e) => setDuckOriginal(e.target.checked)}
+                      className="rounded accent-indigo-600"
+                    />
+                    <span>{tr('Auto-Ducking tiếng gốc khi lồng', 'Auto-Duck original audio')}</span>
+                  </label>
+                  <button
+                    type="button"
+                    disabled={autoTranscribing}
+                    onClick={handleAutoSrtFromVideo}
+                    className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-semibold bg-amber-50 hover:bg-amber-100 text-amber-800 dark:bg-amber-500/15 dark:text-amber-300 border border-amber-200 dark:border-amber-500/30 disabled:opacity-50"
+                  >
+                    {autoTranscribing ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Mic className="w-3.5 h-3.5" />}
+                    {tr('Tự tạo SRT (Whisper)', 'Auto-SRT (Whisper)')}
+                  </button>
+                </div>
               </div>
+
+              <AudioMasteringControls
+                mastering={mastering}
+                onMasteringChange={setMastering}
+                bgmId={bgmId}
+                onBgmIdChange={setBgmId}
+                bgmVolume={bgmVolume}
+                onBgmVolumeChange={setBgmVolume}
+                compact
+                notify={notify}
+              />
             </div>
           ) : (
             <div

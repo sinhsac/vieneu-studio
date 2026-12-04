@@ -16,6 +16,7 @@ import { ActiveTrack, AudiobookChapter, RenderedChapter, Voice } from '../types'
 import { apiJson, formatBytes, formatDuration, streamSSE } from '../lib/api';
 import { useI18n } from '../lib/i18n';
 import { MiniWaveform } from '../components/MiniWaveform';
+import { AudioMasteringControls } from '../components/AudioMasteringControls';
 
 interface AudiobookViewProps {
   voices: Voice[];
@@ -41,6 +42,13 @@ export const AudiobookView: React.FC<AudiobookViewProps> = ({
   const [normalizeLufs, setNormalizeLufs] = useState(true);
   const [readTitle, setReadTitle] = useState(true);
   const [titlePause, setTitlePause] = useState(0.8);
+  const [dialogueVoice, setDialogueVoice] = useState('');
+  const [mastering, setMastering] = useState('podcast');
+  const [bgmId, setBgmId] = useState('');
+  const [bgmVolume, setBgmVolume] = useState(0.14);
+  const [bgmDucking, setBgmDucking] = useState(true);
+  const [importingEbook, setImportingEbook] = useState(false);
+  const ebookFileRef = useRef<HTMLInputElement | null>(null);
 
   const [rawPaste, setRawPaste] = useState('');
   const [chapters, setChapters] = useState<AudiobookChapter[]>([
@@ -88,6 +96,41 @@ export const AudiobookView: React.FC<AudiobookViewProps> = ({
     }
   };
 
+  const handleEbookUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    setImportingEbook(true);
+    try {
+      const fd = new FormData();
+      fd.append('file', file);
+      const res = await apiJson<{ title?: string; author?: string; chapters: { title: string; text: string }[]; count: number }>(
+        '/api/audiobook/import-ebook',
+        { method: 'POST', body: fd }
+      );
+      if (res.title) setBookTitle(res.title);
+      if (res.author) setAuthor(res.author);
+      setChapters(
+        (res.chapters || []).map((c, idx) => ({
+          id: `eb_${Date.now()}_${idx}`,
+          title: c.title,
+          text: c.text,
+        }))
+      );
+      notify(
+        tr(
+          `Đã nhập "${res.title || file.name}" (${res.count} chương)!`,
+          `Imported "${res.title || file.name}" (${res.count} chapters)!`
+        ),
+        'success'
+      );
+    } catch (err: any) {
+      notify(err.message || tr('Lỗi nhập E-book', 'Failed to import E-book'), 'error');
+    } finally {
+      setImportingEbook(false);
+      e.target.value = '';
+    }
+  };
+
   const handleMultiTxtUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const files = Array.from(e.target.files || []);
     if (!files.length) return;
@@ -124,9 +167,14 @@ export const AudiobookView: React.FC<AudiobookViewProps> = ({
           book_title: bookTitle,
           author,
           voice: selectedVoice || voices[0]?.id || 'Hải Đăng',
+          dialogue_voice: dialogueVoice || undefined,
           chapters: valid.map((c) => ({ title: c.title, text: c.text })),
           bitrate,
           normalize_lufs: normalizeLufs,
+          mastering,
+          bgm_id: bgmId || undefined,
+          bgm_volume: bgmVolume,
+          bgm_ducking: bgmDucking,
           read_chapter_title: readTitle,
           title_pause_sec: titlePause,
         },
@@ -236,7 +284,38 @@ export const AudiobookView: React.FC<AudiobookViewProps> = ({
             <input type="checkbox" checked={readTitle} onChange={(e) => setReadTitle(e.target.checked)} />
             {tr(`Đọc tiêu đề chương (nghỉ ${titlePause}s)`, `Read chapter title (${titlePause}s pause)`)}
           </label>
+
+          <div className="flex items-center gap-2">
+            <span className="text-slate-500">
+              {tr('Giọng thoại nhân vật (“...”):', 'Character dialogue voice (“...”):')}
+            </span>
+            <select
+              value={dialogueVoice}
+              onChange={(e) => setDialogueVoice(e.target.value)}
+              className="px-2.5 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-transparent font-medium max-w-[190px]"
+            >
+              <option value="">{tr('Cùng giọng đọc chính', 'Same as narrator')}</option>
+              {voices.map((v) => (
+                <option key={v.id} value={v.id}>
+                  {v.name}
+                </option>
+              ))}
+            </select>
+          </div>
         </div>
+
+        <AudioMasteringControls
+          mastering={mastering}
+          onMasteringChange={setMastering}
+          bgmId={bgmId}
+          onBgmIdChange={setBgmId}
+          bgmVolume={bgmVolume}
+          onBgmVolumeChange={setBgmVolume}
+          bgmDucking={bgmDucking}
+          onBgmDuckingChange={setBgmDucking}
+          compact
+          notify={notify}
+        />
       </div>
 
       {/* Auto-split paste box */}
@@ -249,7 +328,23 @@ export const AudiobookView: React.FC<AudiobookViewProps> = ({
               'Auto-split chapters (supports Chapter 1, Chương 1, # Heading, ---)'
             )}
           </span>
-          <div className="flex items-center gap-2">
+          <div className="flex items-center gap-2 flex-wrap">
+            <input
+              ref={ebookFileRef}
+              type="file"
+              accept=".epub,.docx,.pdf,.txt,.md"
+              className="hidden"
+              onChange={handleEbookUpload}
+            />
+            <button
+              type="button"
+              disabled={importingEbook}
+              onClick={() => ebookFileRef.current?.click()}
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold bg-amber-50 hover:bg-amber-100 text-amber-800 dark:bg-amber-500/15 dark:text-amber-300 border border-amber-200 dark:border-amber-500/30 transition"
+            >
+              {importingEbook ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <BookOpen className="w-3.5 h-3.5" />}
+              {tr('Nhập EPUB / DOCX / PDF', 'Import EPUB / DOCX / PDF')}
+            </button>
             <input
               ref={multiFileRef}
               type="file"

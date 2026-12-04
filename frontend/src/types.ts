@@ -38,7 +38,7 @@ export interface Voice {
 
 export interface HistoryItem {
   id: string;
-  kind: 'tts' | 'dialogue' | 'audiobook' | 'srt' | 'video_dub';
+  kind: 'tts' | 'dialogue' | 'audiobook' | 'srt' | 'video_dub' | 'batch';
   title: string;
   voice: string;
   text_preview: string;
@@ -174,6 +174,78 @@ export interface TeleprompterPack {
   prompts: string[];
 }
 
+export interface LexiconRule {
+  id: string;
+  pattern: string;
+  replacement: string;
+  is_regex: boolean;
+  case_sensitive: boolean;
+  whole_word: boolean;
+  enabled: boolean;
+  note: string;
+}
+
+export interface BgmTrack {
+  id: string;
+  name: string;
+  orig_name: string;
+  filename: string;
+  url: string;
+  duration: number;
+  size_bytes: number;
+  created_at: number;
+}
+
+export interface MasteringPreset {
+  id: string;
+  label_vi: string;
+  label_en: string;
+}
+
+export interface ApiKeyInfo {
+  id: string;
+  name: string;
+  prefix: string;
+  enabled: boolean;
+  created_at: number;
+  last_used_at: number | null;
+  request_count: number;
+  chars_total: number;
+}
+
+export interface ApiUsageLog {
+  id: string;
+  ts: number;
+  endpoint: string;
+  caller: string;
+  voice: string;
+  chars: number;
+  latency_ms: number;
+  format: string;
+  stream: boolean;
+  status: number;
+}
+
+export interface AsrConfig {
+  provider: 'api' | 'local';
+  base_url: string;
+  has_api_key: boolean;
+  api_key_masked: string;
+  model: string;
+  language: string;
+  local_model: string;
+  local_available: boolean;
+  configured: boolean;
+}
+
+export interface BatchRow {
+  index: number;
+  filename: string;
+  voice: string;
+  text: string;
+  temperature?: number;
+}
+
 export type WorkspaceTab =
   | 'tts'
   | 'dialogue'
@@ -181,4 +253,5 @@ export type WorkspaceTab =
   | 'dubbing'
   | 'voicelab'
   | 'dataset'
+  | 'tools'
   | 'history';

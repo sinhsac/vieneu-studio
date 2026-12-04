@@ -259,7 +259,10 @@ export const DatasetView: React.FC<DatasetViewProps> = ({ onTrackReady, notify }
     }
   };
 
-  const handleProcessClip = async (clip: DatasetClip, opts: { denoise?: boolean; trim?: boolean }) => {
+  const handleProcessClip = async (
+    clip: DatasetClip,
+    opts: { denoise?: boolean; trim?: boolean; studio_clean?: boolean }
+  ) => {
     if (!activeId) return;
     setBusyClipId(clip.id);
     try {
@@ -277,7 +280,9 @@ export const DatasetView: React.FC<DatasetViewProps> = ({ onTrackReady, notify }
           : prev
       );
       notify(
-        opts.denoise
+        opts.studio_clean
+          ? tr('Đã làm sạch clip bằng Studio Voice Cleaner!', 'Studio Voice Cleaner applied to clip!')
+          : opts.denoise
           ? tr('Đã lọc nhiễu AI cho clip!', 'AI Denoise applied to clip!')
           : tr('Đã cắt khoảng lặng đầu/cuối!', 'Trimmed leading/trailing silence!'),
         'success'
@@ -800,6 +805,7 @@ export const DatasetView: React.FC<DatasetViewProps> = ({ onTrackReady, notify }
                   }
                   onSaveText={(txt) => handleUpdateClipText(clip, txt)}
                   onCrop={() => setCroppingClip(clip)}
+                  onStudioClean={() => handleProcessClip(clip, { studio_clean: true, trim: true })}
                   onDenoise={() => handleProcessClip(clip, { denoise: true })}
                   onTrim={() => handleProcessClip(clip, { trim: true })}
                   onDelete={() => handleDeleteClip(clip.id)}
@@ -888,6 +894,7 @@ interface ClipRowProps {
   onPlay: () => void;
   onSaveText: (text: string) => void;
   onCrop: () => void;
+  onStudioClean: () => void;
   onDenoise: () => void;
   onTrim: () => void;
   onDelete: () => void;
@@ -899,6 +906,7 @@ const ClipRow: React.FC<ClipRowProps> = ({
   onPlay,
   onSaveText,
   onCrop,
+  onStudioClean,
   onDenoise,
   onTrim,
   onDelete,
@@ -969,6 +977,15 @@ const ClipRow: React.FC<ClipRowProps> = ({
             className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-[11px] font-medium border border-slate-200 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-800"
           >
             <Scissors className="w-3 h-3" /> {tr('Cắt lặng', 'Trim')}
+          </button>
+          <button
+            type="button"
+            disabled={busy}
+            onClick={onStudioClean}
+            title={tr('Studio Voice Cleaner (lọc ồn + cắt lặng + chuẩn hoá -16 LUFS bằng FFmpeg)', 'FFmpeg Studio Voice Cleaner (denoise + trim + -16 LUFS)')}
+            className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-[11px] font-medium border border-sky-200 dark:border-sky-500/40 text-sky-700 dark:text-sky-300 hover:bg-sky-50 dark:hover:bg-sky-500/15"
+          >
+            <Sparkles className="w-3 h-3" /> {tr('Làm sạch', 'Clean')}
           </button>
           <button
             type="button"

@@ -151,10 +151,11 @@ def _infer_region(desc: str) -> str:
 class StudioEngineManager:
     """Manages one active VieNeu-TTS engine + non-blocking loading + synthesis locks."""
 
-    def __init__(self, default_profile: str = "v3turbo_fp32") -> None:
+    def __init__(self, default_profile: str = "v3turbo_fp32", lexicon: Any = None) -> None:
         self._lock = threading.RLock()
         self._synth_lock = threading.Lock()
         self.profile_id: str = default_profile if default_profile in ENGINE_PROFILES else "v3turbo_fp32"
+        self.lexicon: Any = lexicon
         self.tts: Any = None
         self.state: str = "idle"  # idle | loading | ready | error
         self.error: Optional[str] = None
@@ -314,6 +315,74 @@ class StudioEngineManager:
         with self._lock:
             self._cancel_events.pop(job_id, None)
 
+    def _apply_lexicon(self, text: str, use_lexicon: bool = True) -> str:
+        if use_lexicon and self.lexicon is not None and text:
+            try:
+                return self.lexicon.apply(text)
+            except Exception:
+                return text
+        return text
+
+    def synthesize_chunks_iter(
+        self,
+        *,
+        text: str,
+        voice: Optional[str] = None,
+        ref_audio: Optional[str | Path] = None,
+        denoise: bool = True,
+        temperature: float = 0.8,
+        top_k: int = 25,
+        top_p: float = 0.95,
+        repetition_penalty: float = 1.2,
+        max_chars: int = 256,
+        steps: int = 16,
+        cfg: float = 3.0,
+        use_lexicon: bool = True,
+        cancel_event: Optional[threading.Event] = None,
+    ) -> Iterator[Tuple[int, int, str, np.ndarray, int, float]]:
+        """Yield (chunk_index, total_chunks, snippet, wav_float32, sample_rate, gap_after_sec) as each chunk finishes."""
+        from vieneu_utils.phonemize_text import normalize_to_chunks_v3_with_gaps
+        from vieneu_utils.core_utils import gaps_to_silence
+
+        tts = self.ensure_ready()
+        sr = int(getattr(tts, "sample_rate", 48000))
+        effective_text = self._apply_lexicon(text, use_lexicon=use_lexicon)
+        chunks, gaps = normalize_to_chunks_v3_with_gaps(
+            effective_text, max_chars=max(80, min(int(max_chars), 512))
+        )
+        if not chunks:
+            raise ValueError("Văn bản trống hoặc không có ký tự đọc được.")
+
+        silences = gaps_to_silence(gaps) if gaps else []
+        is_nano = "nano" in type(tts).__name__.lower()
+        ref_path_str = str(ref_audio) if ref_audio else None
+        total = len(chunks)
+
+        with self._synth_lock:
+            for idx, chunk in enumerate(chunks, 1):
+                if cancel_event and cancel_event.is_set():
+                    raise InterruptedError("Đã dừng tổng hợp theo yêu cầu.")
+                kwargs: Dict[str, Any] = {
+                    "text": chunk,
+                    "voice": None if ref_path_str else voice,
+                    "ref_audio": ref_path_str,
+                    "denoise": denoise,
+                    "max_chars": max(int(max_chars), len(chunk) + 10),
+                    "apply_watermark": False,
+                }
+                if is_nano:
+                    kwargs["steps"] = int(steps)
+                    kwargs["cfg"] = float(cfg)
+                else:
+                    kwargs["temperature"] = float(temperature)
+                    kwargs["top_k"] = int(top_k)
+                    kwargs["top_p"] = float(top_p)
+                    kwargs["repetition_penalty"] = float(repetition_penalty)
+                w = tts.infer(**kwargs)
+                arr = np.asarray(w, dtype=np.float32).reshape(-1)
+                gap_sec = float(silences[idx - 1]) if (idx - 1) < len(silences) else 0.0
+                yield idx, total, chunk[:60], arr, sr, gap_sec
+
     def synthesize_text_progress(
         self,
         *,
@@ -328,6 +397,7 @@ class StudioEngineManager:
         max_chars: int = 256,
         steps: int = 16,
         cfg: float = 3.0,
+        use_lexicon: bool = True,
         cancel_event: Optional[threading.Event] = None,
         progress_cb: Optional[Callable[[int, int, str], None]] = None,
     ) -> Tuple[np.ndarray, int]:
@@ -337,7 +407,10 @@ class StudioEngineManager:
 
         tts = self.ensure_ready()
         sr = int(getattr(tts, "sample_rate", 48000))
-        chunks, gaps = normalize_to_chunks_v3_with_gaps(text, max_chars=max(80, min(int(max_chars), 512)))
+        effective_text = self._apply_lexicon(text, use_lexicon=use_lexicon)
+        chunks, gaps = normalize_to_chunks_v3_with_gaps(
+            effective_text, max_chars=max(80, min(int(max_chars), 512))
+        )
         if not chunks:
             raise ValueError("Văn bản trống hoặc không có ký tự đọc được.")
 

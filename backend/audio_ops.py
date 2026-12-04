@@ -60,6 +60,34 @@ def convert_to_wav(
     return dst
 
 
+MASTERING_PRESETS: Dict[str, Dict[str, Any]] = {
+    "none": {
+        "id": "none",
+        "label_vi": "Gốc (Không xử lý)",
+        "label_en": "Original (Off)",
+        "af": "",
+    },
+    "podcast": {
+        "id": "podcast",
+        "label_vi": "Podcast (-16 LUFS · Ấm & Rõ)",
+        "label_en": "Podcast (-16 LUFS · Warm & Clear)",
+        "af": "highpass=f=70,acompressor=threshold=-20dB:ratio=2.5:attack=15:release=180:makeup=2,loudnorm=I=-16:TP=-1.5:LRA=11",
+    },
+    "youtube": {
+        "id": "youtube",
+        "label_vi": "YouTube / Video (-14 LUFS · Nổi bật)",
+        "label_en": "YouTube / Video (-14 LUFS · Punchy)",
+        "af": "highpass=f=75,acompressor=threshold=-18dB:ratio=3:attack=10:release=150:makeup=2.5,loudnorm=I=-14:TP=-1.0:LRA=9",
+    },
+    "broadcast": {
+        "id": "broadcast",
+        "label_vi": "Phát thanh (-16 LUFS · Đều giọng)",
+        "label_en": "Broadcast (-16 LUFS · Even Level)",
+        "af": "highpass=f=80,dynaudnorm=f=150:g=15:p=0.9,loudnorm=I=-16:TP=-1.5:LRA=8",
+    },
+}
+
+
 def save_audio_file(
     wav: np.ndarray,
     sr: int,
@@ -68,9 +96,14 @@ def save_audio_file(
     fmt: str = "wav",
     bitrate: str = "128k",
     normalize_lufs: bool = False,
+    mastering: str = "none",
+    bgm_path: Optional[str | Path] = None,
+    bgm_volume: float = 0.18,
+    bgm_ducking: bool = True,
+    bgm_fade_sec: float = 1.5,
     metadata: Optional[Dict[str, str]] = None,
 ) -> Path:
-    """Save mono/stereo float waveform to WAV or MP3 with optional loudness norm & ID3 tags."""
+    """Save mono/stereo float waveform to WAV or MP3 with optional mastering, BGM auto-ducking & ID3 tags."""
     dst = Path(dst_path)
     dst.parent.mkdir(parents=True, exist_ok=True)
     arr = np.asarray(wav, dtype=np.float32)
@@ -81,16 +114,67 @@ def save_audio_file(
         arr = arr * (0.98 / peak)
 
     fmt_l = fmt.lower().strip(".")
-    needs_ffmpeg = (fmt_l == "mp3") or normalize_lufs or bool(metadata)
+    master_key = (mastering or "none").lower().strip()
+    if master_key not in MASTERING_PRESETS:
+        master_key = "none"
+    master_af = MASTERING_PRESETS[master_key]["af"]
+    if not master_af and normalize_lufs:
+        master_af = "loudnorm=I=-16:TP=-1.5:LRA=11"
+
+    bgm_file = Path(bgm_path) if bgm_path else None
+    use_bgm = bool(bgm_file and bgm_file.is_file())
+    needs_ffmpeg = (fmt_l == "mp3") or bool(master_af) or use_bgm or bool(metadata)
 
     if needs_ffmpeg and has_ffmpeg():
         with tempfile.NamedTemporaryFile(suffix=".wav", delete=False) as tmp:
             tmp_wav = Path(tmp.name)
         try:
             sf.write(str(tmp_wav), arr, sr, subtype="PCM_16")
-            cmd = ["ffmpeg", "-y", "-hide_banner", "-loglevel", "error", "-i", str(tmp_wav)]
-            if normalize_lufs:
-                cmd += ["-af", "loudnorm=I=-16:TP=-1.5:LRA=11"]
+            dur_sec = max(0.3, len(arr) / float(sr))
+
+            if use_bgm and bgm_file is not None:
+                bvol = max(0.02, min(0.85, float(bgm_volume)))
+                fade = min(max(0.2, float(bgm_fade_sec)), max(0.2, dur_sec / 3.0))
+                fade_out_st = max(0.0, dur_sec - fade)
+                voice_chain = f"[0:a]{master_af}[vm]" if master_af else "[0:a]anull[vm]"
+                if bgm_ducking:
+                    fc = (
+                        f"{voice_chain};"
+                        f"[vm]asplit=2[vout][vsc];"
+                        f"[1:a]aresample={sr},aformat=channel_layouts=stereo,"
+                        f"atrim=0:{dur_sec:.3f},asetpts=PTS-STARTPTS,"
+                        f"volume={bvol:.3f},"
+                        f"afade=t=in:st=0:d={fade:.2f},"
+                        f"afade=t=out:st={fade_out_st:.2f}:d={fade:.2f}[bgm];"
+                        f"[bgm][vsc]sidechaincompress=threshold=0.02:ratio=6:attack=40:release=450:makeup=1[bgm_duck];"
+                        f"[vout]aformat=channel_layouts=stereo[vstereo];"
+                        f"[vstereo][bgm_duck]amix=inputs=2:duration=first:dropout_transition=0:normalize=0,"
+                        f"alimiter=limit=0.97[aout]"
+                    )
+                else:
+                    fc = (
+                        f"{voice_chain};"
+                        f"[1:a]aresample={sr},aformat=channel_layouts=stereo,"
+                        f"atrim=0:{dur_sec:.3f},asetpts=PTS-STARTPTS,"
+                        f"volume={bvol:.3f},"
+                        f"afade=t=in:st=0:d={fade:.2f},"
+                        f"afade=t=out:st={fade_out_st:.2f}:d={fade:.2f}[bgm];"
+                        f"[vm]aformat=channel_layouts=stereo[vstereo];"
+                        f"[vstereo][bgm]amix=inputs=2:duration=first:dropout_transition=0:normalize=0,"
+                        f"alimiter=limit=0.97[aout]"
+                    )
+                cmd = [
+                    "ffmpeg", "-y", "-hide_banner", "-loglevel", "error",
+                    "-i", str(tmp_wav),
+                    "-stream_loop", "-1", "-i", str(bgm_file),
+                    "-filter_complex", fc,
+                    "-map", "[aout]",
+                ]
+            else:
+                cmd = ["ffmpeg", "-y", "-hide_banner", "-loglevel", "error", "-i", str(tmp_wav)]
+                if master_af:
+                    cmd += ["-af", master_af]
+
             if fmt_l == "mp3":
                 cmd += ["-c:a", "libmp3lame", "-b:a", bitrate, "-id3v2_version", "3"]
             else:
@@ -110,6 +194,54 @@ def save_audio_file(
         sf.write(str(dst), arr, sr, format="MP3")
     else:
         sf.write(str(dst), arr, sr, subtype="PCM_16")
+    return dst
+
+
+def clean_voice_audio(
+    src_path: str | Path,
+    dst_path: str | Path,
+    *,
+    strength: str = "medium",
+    trim_silence: bool = True,
+    normalize: bool = True,
+    sample_rate: int = 48000,
+) -> Path:
+    """Studio FFmpeg Voice Cleaner: high-pass rumble removal + spectral denoise + gentle leveling + silence trim."""
+    src = Path(src_path)
+    dst = Path(dst_path)
+    dst.parent.mkdir(parents=True, exist_ok=True)
+
+    nr_map = {"light": 8, "medium": 14, "strong": 22}
+    nr_db = nr_map.get((strength or "medium").lower(), 14)
+
+    if has_ffmpeg():
+        filters = [
+            "highpass=f=80",
+            "lowpass=f=15000",
+            f"afftdn=nr={nr_db}:nf=-30:tn=1",
+            "acompressor=threshold=-22dB:ratio=2.2:attack=15:release=180:makeup=2",
+        ]
+        if normalize:
+            filters.append("loudnorm=I=-16:TP=-1.5:LRA=11")
+        cmd = [
+            "ffmpeg", "-y", "-hide_banner", "-loglevel", "error",
+            "-i", str(src), "-vn",
+            "-ac", "1", "-ar", str(int(sample_rate)),
+            "-af", ",".join(filters),
+            "-c:a", "pcm_s16le",
+            str(dst),
+        ]
+        res = subprocess.run(cmd, capture_output=True, text=True)
+        if res.returncode != 0 or not dst.is_file():
+            convert_to_wav(src, dst, sample_rate=sample_rate, mono=True)
+    else:
+        convert_to_wav(src, dst, sample_rate=sample_rate, mono=True)
+
+    if trim_silence:
+        try:
+            trim_silence_wav(dst, dst, top_db=32, pad_ms=80)
+        except Exception:
+            pass
     return dst
 
 

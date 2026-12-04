@@ -80,9 +80,14 @@ class AudiobookExporter:
         book_title: str,
         author: str,
         voice: str,
+        dialogue_voice: Optional[str] = None,
         chapters: List[Dict[str, str]],
         bitrate: str = "128k",
         normalize_lufs: bool = True,
+        mastering: str = "none",
+        bgm_path: Optional[Path] = None,
+        bgm_volume: float = 0.16,
+        bgm_ducking: bool = True,
         read_chapter_title: bool = True,
         title_pause_sec: float = 0.8,
         temperature: float = 0.8,
@@ -149,14 +154,36 @@ class AudiobookExporter:
                         "message": f"{title} ({idx}/{total_ch}) · đoạn {ci}/{ct}",
                     })
 
-            b_wav, sr_used = self.engine.synthesize_text_progress(
-                text=body,
-                voice=voice,
-                temperature=temperature,
-                cancel_event=cancel_event,
-                progress_cb=_chunk_cb,
-            )
-            parts.append(b_wav)
+            d_voice = (dialogue_voice or "").strip()
+            if d_voice and d_voice != voice:
+                from backend.ebook import split_novel_dialogue_segments
+                segs = split_novel_dialogue_segments(body)
+                if not segs:
+                    segs = [{"role": "narrator", "text": body}]
+                seg_total = len(segs)
+                for s_idx, seg in enumerate(segs, 1):
+                    if cancel_event and cancel_event.is_set():
+                        raise InterruptedError("Đã dừng xuất truyện.")
+                    seg_voice = d_voice if seg["role"] == "dialogue" else voice
+                    _chunk_cb(s_idx, seg_total, seg["text"][:48])
+                    s_wav, sr_used = self.engine.synthesize_text_progress(
+                        text=seg["text"],
+                        voice=seg_voice,
+                        temperature=temperature,
+                        cancel_event=cancel_event,
+                    )
+                    parts.append(s_wav)
+                    if s_idx < seg_total:
+                        parts.append(np.zeros(int(sr_used * 0.14), dtype=np.float32))
+            else:
+                b_wav, sr_used = self.engine.synthesize_text_progress(
+                    text=body,
+                    voice=voice,
+                    temperature=temperature,
+                    cancel_event=cancel_event,
+                    progress_cb=_chunk_cb,
+                )
+                parts.append(b_wav)
             full_wav = np.concatenate(parts) if len(parts) > 1 else parts[0]
 
             fname = f"{idx:03d}_{slugify(title, f'chuong-{idx}')}.mp3"
@@ -168,6 +195,10 @@ class AudiobookExporter:
                 fmt="mp3",
                 bitrate=bitrate,
                 normalize_lufs=normalize_lufs,
+                mastering=mastering,
+                bgm_path=bgm_path,
+                bgm_volume=bgm_volume,
+                bgm_ducking=bgm_ducking,
                 metadata={
                     "title": title,
                     "artist": author or voice,

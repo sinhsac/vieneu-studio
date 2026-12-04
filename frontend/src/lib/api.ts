@@ -29,12 +29,16 @@ export async function apiJson<T = any>(path: string, init?: RequestInit): Promis
 }
 
 export interface SSEEvent {
-  type: 'started' | 'progress' | 'chapter_done' | 'done' | 'cancelled' | 'error';
+  type: 'started' | 'progress' | 'chapter_done' | 'row_done' | 'audio_chunk' | 'done' | 'cancelled' | 'error';
   job_id?: string;
   percent?: number;
   message?: string;
   result?: any;
   chapter?: any;
+  row?: any;
+  wav_b64?: string;
+  sample_rate?: number;
+  ttfb_ms?: number;
   [k: string]: any;
 }
 

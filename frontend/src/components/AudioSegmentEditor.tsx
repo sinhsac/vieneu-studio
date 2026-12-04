@@ -8,6 +8,7 @@ import {
   Keyboard,
   Loader2,
   Magnet,
+  Mic,
   Pause,
   Play,
   Plus,
@@ -218,6 +219,7 @@ export const AudioSegmentEditor: React.FC<AudioSegmentEditorProps> = ({
   const [uploading, setUploading] = useState(false);
   const [draggingFile, setDraggingFile] = useState(false);
   const [detecting, setDetecting] = useState(false);
+  const [transcribing, setTranscribing] = useState(false);
   const [showDetectOpts, setShowDetectOpts] = useState(false);
   const [detectMinSec, setDetectMinSec] = useState(3.2);
   const [detectMaxSec, setDetectMaxSec] = useState(12.0);
@@ -668,6 +670,44 @@ export const AudioSegmentEditor: React.FC<AudioSegmentEditorProps> = ({
       notify(err.message, 'error');
     } finally {
       setDetecting(false);
+    }
+  };
+
+  const handleAutoTranscribe = async (onlySelectedId?: string) => {
+    if (!datasetId || !activeSource) return;
+    if (!segments.length) {
+      notify(
+        tr('Hãy tạo hoặc phát hiện các đoạn cắt trước khi tự nhận dạng.', 'Create or detect segments before auto-transcribing.'),
+        'info'
+      );
+      return;
+    }
+    setTranscribing(true);
+    try {
+      const res = await apiJson<{ segments: SourceSegment[]; filled_count: number }>(
+        `/api/datasets/${datasetId}/sources/${activeSource.id}/transcribe`,
+        {
+          method: 'POST',
+          body: JSON.stringify({
+            segments,
+            segment_id: onlySelectedId || undefined,
+          }),
+        }
+      );
+      if (Array.isArray(res.segments)) {
+        updateSegments(() => res.segments);
+      }
+      notify(
+        tr(
+          `Whisper đã tự điền lời thoại cho ${res.filled_count} đoạn!`,
+          `Whisper auto-filled transcripts for ${res.filled_count} segment(s)!`
+        ),
+        'success'
+      );
+    } catch (err: any) {
+      notify(err.message || tr('Lỗi Auto-Transcribe (kiểm tra cấu hình ở Công cụ Pro → Whisper)', 'Auto-Transcribe failed (check Studio Tools → Whisper)'), 'error');
+    } finally {
+      setTranscribing(false);
     }
   };
 
@@ -1587,6 +1627,17 @@ export const AudioSegmentEditor: React.FC<AudioSegmentEditorProps> = ({
                 <Sparkles className="w-3.5 h-3.5" />
                 {tr('Tự phát hiện câu nói', 'Auto-Detect Speech')}
               </button>
+
+              <button
+                type="button"
+                disabled={transcribing || !segments.length}
+                onClick={() => handleAutoTranscribe()}
+                title={tr('Dùng Whisper API tự điền lời thoại cho tất cả đoạn trống', 'Use Whisper API to auto-fill transcripts for all untexted segments')}
+                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold border border-amber-200 dark:border-amber-500/40 bg-amber-50 dark:bg-amber-500/15 text-amber-800 dark:text-amber-300 hover:bg-amber-100 disabled:opacity-40 transition"
+              >
+                {transcribing ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Mic className="w-3.5 h-3.5" />}
+                {tr('Auto-Transcribe (Whisper)', 'Auto-Transcribe')}
+              </button>
             </div>
 
             {/* Zoom Controls */}
@@ -1943,14 +1994,25 @@ export const AudioSegmentEditor: React.FC<AudioSegmentEditorProps> = ({
 
                   {/* Transcript Textarea */}
                   <div className="space-y-1.5">
-                    <div className="flex items-center justify-between text-xs">
+                    <div className="flex items-center justify-between text-xs gap-2">
                       <label className="font-semibold text-slate-700 dark:text-slate-200">
                         {tr('Lời thoại (Transcript) chuẩn Fine-tune', 'Transcript for Fine-Tuning')}
                       </label>
-                      <span className="text-[11px] font-mono text-slate-400">
-                        {selWordCount} {tr('từ', 'words')} · {selectedSeg.text.trim().length} {tr('ký tự', 'chars')}
-                        {selDur > 0 && selWordCount > 0 ? ` · ${(selWordCount / selDur).toFixed(1)} ${tr('từ/s', 'w/s')}` : ''}
-                      </span>
+                      <div className="flex items-center gap-2">
+                        <button
+                          type="button"
+                          disabled={transcribing}
+                          onClick={() => handleAutoTranscribe(selectedSeg.id)}
+                          className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[11px] font-semibold bg-amber-50 dark:bg-amber-500/15 text-amber-800 dark:text-amber-300 hover:bg-amber-100 disabled:opacity-50"
+                        >
+                          {transcribing ? <Loader2 className="w-3 h-3 animate-spin" /> : <Mic className="w-3 h-3" />}
+                          {tr('Nhận dạng đoạn này', 'Transcribe Segment')}
+                        </button>
+                        <span className="text-[11px] font-mono text-slate-400">
+                          {selWordCount} {tr('từ', 'words')} · {selectedSeg.text.trim().length} {tr('ký tự', 'chars')}
+                          {selDur > 0 && selWordCount > 0 ? ` · ${(selWordCount / selDur).toFixed(1)} ${tr('từ/s', 'w/s')}` : ''}
+                        </span>
+                      </div>
                     </div>
                     <textarea
                       ref={textareaRef}

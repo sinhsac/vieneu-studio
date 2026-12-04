@@ -76,6 +76,10 @@ class VideoDubService:
         video_id: Optional[str] = None,
         original_volume: float = 0.15,  # 0.0 = mute original, 0.15 = subtle bgm/sfx
         dub_volume: float = 1.0,
+        duck_original: bool = True,
+        mastering: str = "none",
+        bgm_path: Optional[Path] = None,
+        bgm_volume: float = 0.16,
         title: str = "",
         cancel_event=None,
         emit: Optional[Callable[[Dict[str, Any]], None]] = None,
@@ -145,6 +149,10 @@ class VideoDubService:
                 fmt=dub_ext,
                 bitrate=bitrate,
                 normalize_lufs=True,
+                mastering=mastering,
+                bgm_path=bgm_path,
+                bgm_volume=bgm_volume,
+                bgm_ducking=True,
             )
             peaks = compute_waveform_peaks(dub_audio, bars=120)
 
@@ -173,7 +181,17 @@ class VideoDubService:
                         "message": "Đang ghép âm thanh lồng tiếng vào video (ffmpeg)...",
                     })
                 dub_wav_for_mux = tmp_dir / "dub_mux.wav"
-                save_audio_file(track, sr_used, dub_wav_for_mux, fmt="wav", normalize_lufs=True)
+                save_audio_file(
+                    track,
+                    sr_used,
+                    dub_wav_for_mux,
+                    fmt="wav",
+                    normalize_lufs=True,
+                    mastering=mastering,
+                    bgm_path=bgm_path,
+                    bgm_volume=bgm_volume,
+                    bgm_ducking=True,
+                )
                 out_mp4 = tmp_dir / "dubbed_video.mp4"
                 vmeta = probe_video(video_path)
                 orig_vol = max(0.0, min(1.0, float(original_volume)))
@@ -183,11 +201,20 @@ class VideoDubService:
                 def _run_mux(copy_video: bool) -> subprocess.CompletedProcess:
                     cmd = ["ffmpeg", "-y", "-hide_banner", "-loglevel", "error", "-i", str(video_path), "-i", str(dub_wav_for_mux)]
                     if vmeta.get("has_audio") and orig_vol > 0.005:
-                        fc = (
-                            f"[0:a]volume={orig_vol:.3f}[orig];"
-                            f"[1:a]volume={d_vol:.3f}[dub];"
-                            f"[orig][dub]amix=inputs=2:duration=longest:dropout_transition=0:normalize=0[aout]"
-                        )
+                        if duck_original:
+                            fc = (
+                                f"[1:a]volume={d_vol:.3f},asplit=2[dub][dubsc];"
+                                f"[0:a]volume={orig_vol:.3f}[orig];"
+                                f"[orig][dubsc]sidechaincompress=threshold=0.02:ratio=5:attack=35:release=380:makeup=1[orig_duck];"
+                                f"[orig_duck][dub]amix=inputs=2:duration=longest:dropout_transition=0:normalize=0,"
+                                f"alimiter=limit=0.97[aout]"
+                            )
+                        else:
+                            fc = (
+                                f"[0:a]volume={orig_vol:.3f}[orig];"
+                                f"[1:a]volume={d_vol:.3f}[dub];"
+                                f"[orig][dub]amix=inputs=2:duration=longest:dropout_transition=0:normalize=0[aout]"
+                            )
                         cmd += ["-filter_complex", fc, "-map", "0:v:0", "-map", "[aout]"]
                     else:
                         if abs(d_vol - 1.0) > 0.01:

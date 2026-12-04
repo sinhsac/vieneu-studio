@@ -14,6 +14,7 @@ import {
 import { ActiveTrack, Voice } from '../types';
 import { apiJson, formatDuration, streamSSE } from '../lib/api';
 import { useI18n } from '../lib/i18n';
+import { AudioMasteringControls } from '../components/AudioMasteringControls';
 
 interface Speaker {
   id: string;
@@ -83,6 +84,10 @@ export const DialogueView: React.FC<DialogueViewProps> = ({
 
   const [format, setFormat] = useState<'mp3' | 'wav'>('mp3');
   const [bitrate, setBitrate] = useState('128k');
+  const [mastering, setMastering] = useState('podcast');
+  const [bgmId, setBgmId] = useState('');
+  const [bgmVolume, setBgmVolume] = useState(0.16);
+  const [bgmDucking, setBgmDucking] = useState(true);
   const [showQuickPaste, setShowQuickPaste] = useState(false);
   const [pasteRaw, setPasteRaw] = useState('');
 
@@ -204,6 +209,10 @@ export const DialogueView: React.FC<DialogueViewProps> = ({
           format,
           bitrate,
           normalize_lufs: true,
+          mastering,
+          bgm_id: bgmId || undefined,
+          bgm_volume: bgmVolume,
+          bgm_ducking: bgmDucking,
         },
         (ev) => {
           if (ev.job_id) setJobId(ev.job_id);
@@ -425,6 +434,18 @@ export const DialogueView: React.FC<DialogueViewProps> = ({
 
       {/* Render Bar */}
       <div className="rounded-2xl border border-slate-200/80 dark:border-slate-800 bg-white dark:bg-[#111622] p-4 shadow-xs space-y-3">
+        <AudioMasteringControls
+          mastering={mastering}
+          onMasteringChange={setMastering}
+          bgmId={bgmId}
+          onBgmIdChange={setBgmId}
+          bgmVolume={bgmVolume}
+          onBgmVolumeChange={setBgmVolume}
+          bgmDucking={bgmDucking}
+          onBgmDuckingChange={setBgmDucking}
+          compact
+          notify={notify}
+        />
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div className="flex items-center gap-3">
             <span className="text-xs font-medium text-slate-500">

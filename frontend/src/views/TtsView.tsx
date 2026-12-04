@@ -10,11 +10,13 @@ import {
   Sparkles,
   Square,
   Trash2,
+  Zap,
 } from 'lucide-react';
 import { ActiveTrack, EngineStatus, Voice } from '../types';
 import { apiJson, formatDuration, streamSSE } from '../lib/api';
 import { useI18n } from '../lib/i18n';
 import { VoicePicker } from '../components/VoicePicker';
+import { AudioMasteringControls } from '../components/AudioMasteringControls';
 
 interface TtsViewProps {
   voices: Voice[];
@@ -76,7 +78,18 @@ export const TtsView: React.FC<TtsViewProps> = ({
   const [format, setFormat] = useState<'wav' | 'mp3'>('mp3');
   const [bitrate, setBitrate] = useState('128k');
   const [normalizeLufs, setNormalizeLufs] = useState(true);
+  const [mastering, setMastering] = useState('none');
+  const [bgmId, setBgmId] = useState('');
+  const [bgmVolume, setBgmVolume] = useState(0.16);
+  const [bgmDucking, setBgmDucking] = useState(true);
+  const [useLexicon, setUseLexicon] = useState(true);
+  const [liveStream, setLiveStream] = useState(false);
   const [showAdvanced, setShowAdvanced] = useState(false);
+
+  // Web Audio gapless streaming player refs
+  const streamCtxRef = useRef<AudioContext | null>(null);
+  const streamNextTimeRef = useRef<number>(0);
+  const streamSourcesRef = useRef<AudioBufferSourceNode[]>([]);
 
   // Advanced sampling
   const [temperature, setTemperature] = useState(0.8);
@@ -127,25 +140,72 @@ export const TtsView: React.FC<TtsViewProps> = ({
     });
   };
 
+  const stopLiveAudio = () => {
+    for (const s of streamSourcesRef.current) {
+      try {
+        s.stop();
+      } catch {}
+    }
+    streamSourcesRef.current = [];
+    if (streamCtxRef.current) {
+      streamCtxRef.current.close().catch(() => {});
+      streamCtxRef.current = null;
+    }
+    streamNextTimeRef.current = 0;
+  };
+
+  const enqueueWavChunkB64 = async (b64: string) => {
+    try {
+      const bin = atob(b64);
+      const bytes = new Uint8Array(bin.length);
+      for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+      if (!streamCtxRef.current) {
+        streamCtxRef.current = new AudioContext();
+        streamNextTimeRef.current = streamCtxRef.current.currentTime + 0.05;
+      }
+      const ctx = streamCtxRef.current;
+      if (ctx.state === 'suspended') await ctx.resume();
+      const decoded = await ctx.decodeAudioData(bytes.buffer.slice(0));
+      const src = ctx.createBufferSource();
+      src.buffer = decoded;
+      src.connect(ctx.destination);
+      const startAt = Math.max(ctx.currentTime + 0.02, streamNextTimeRef.current);
+      src.start(startAt);
+      streamNextTimeRef.current = startAt + decoded.duration;
+      streamSourcesRef.current.push(src);
+    } catch {}
+  };
+
   const handleSynthesize = async () => {
     if (!text.trim()) {
       notify(tr('Hãy nhập văn bản cần đọc trước.', 'Please enter text to synthesize first.'), 'error');
       return;
     }
+    stopLiveAudio();
     setRunning(true);
     setProgress(5);
-    setStatusMsg(tr('Đang khởi tạo tổng hợp...', 'Starting synthesis...'));
+    setStatusMsg(
+      liveStream
+        ? tr('Đang kết nối Live Stream (phát ngay từng câu)...', 'Starting Live Stream (playing chunk-by-chunk)...')
+        : tr('Đang khởi tạo tổng hợp...', 'Starting synthesis...')
+    );
     setLastElapsed(null);
 
     try {
+      const endpoint = liveStream ? '/api/tts/live-stream' : '/api/tts/stream';
       const result = await streamSSE(
-        '/api/tts/stream',
+        endpoint,
         {
           text,
           voice: selectedVoice || undefined,
           format,
           bitrate,
           normalize_lufs: normalizeLufs,
+          mastering,
+          bgm_id: bgmId || undefined,
+          bgm_volume: bgmVolume,
+          bgm_ducking: bgmDucking,
+          use_lexicon: useLexicon,
           temperature,
           top_k: topK,
           top_p: topP,
@@ -157,7 +217,18 @@ export const TtsView: React.FC<TtsViewProps> = ({
         (ev) => {
           if (ev.job_id) setJobId(ev.job_id);
           if (typeof ev.percent === 'number') setProgress(ev.percent);
-          if (ev.message) setStatusMsg(ev.message);
+          if (ev.type === 'audio_chunk' && ev.wav_b64) {
+            enqueueWavChunkB64(ev.wav_b64);
+            const ttfb = ev.ttfb_ms ? ` · TTFB ${ev.ttfb_ms}ms` : '';
+            setStatusMsg(
+              tr(
+                `⚡ Đang phát trực tiếp đoạn ${ev.chunk_index}/${ev.chunk_total}${ttfb}`,
+                `⚡ Live streaming chunk ${ev.chunk_index}/${ev.chunk_total}${ttfb}`
+              )
+            );
+          } else if (ev.message) {
+            setStatusMsg(ev.message);
+          }
         }
       );
 
@@ -165,10 +236,11 @@ export const TtsView: React.FC<TtsViewProps> = ({
         const item = result.item;
         setProgress(100);
         setLastElapsed(result.elapsed ?? null);
+        const ttfbLabel = result.ttfb_ms ? ` · TTFB ${result.ttfb_ms}ms` : '';
         setStatusMsg(
           tr(
-            `Hoàn tất trong ${result.elapsed}s · Audio ${formatDuration(item.duration)}`,
-            `Done in ${result.elapsed}s · Audio ${formatDuration(item.duration)}`
+            `Hoàn tất trong ${result.elapsed}s · Audio ${formatDuration(item.duration)}${ttfbLabel}`,
+            `Done in ${result.elapsed}s · Audio ${formatDuration(item.duration)}${ttfbLabel}`
           )
         );
         onTrackReady({
@@ -179,12 +251,13 @@ export const TtsView: React.FC<TtsViewProps> = ({
           format: item.format,
           duration: item.duration,
           peaks: item.peaks,
-          autoPlay: true,
+          autoPlay: !liveStream,
         });
         onHistoryChanged();
         notify(tr('Đã tạo giọng nói thành công!', 'Speech generated successfully!'), 'success');
       }
     } catch (err: any) {
+      stopLiveAudio();
       setStatusMsg(err.message || tr('Đã dừng', 'Stopped'));
       notify(err.message || tr('Lỗi tạo giọng nói', 'Synthesis failed'), 'error');
     } finally {
@@ -194,6 +267,7 @@ export const TtsView: React.FC<TtsViewProps> = ({
   };
 
   const handleCancel = async () => {
+    stopLiveAudio();
     if (jobId) {
       await apiJson(`/api/jobs/${jobId}/cancel`, { method: 'POST' }).catch(() => {});
       setStatusMsg(tr('Đang dừng...', 'Stopping...'));
@@ -395,7 +469,34 @@ export const TtsView: React.FC<TtsViewProps> = ({
                   onChange={(e) => setNormalizeLufs(e.target.checked)}
                   className="rounded border-slate-300 text-indigo-600 focus:ring-indigo-500"
                 />
-                {tr('Chuẩn hoá âm lượng (-16 LUFS)', 'Normalize loudness (-16 LUFS)')}
+                {tr('Chuẩn hoá (-16 LUFS)', 'Normalize (-16 LUFS)')}
+              </label>
+
+              <label className="inline-flex items-center gap-1.5 text-xs text-slate-600 dark:text-slate-300 cursor-pointer select-none">
+                <input
+                  type="checkbox"
+                  checked={useLexicon}
+                  onChange={(e) => setUseLexicon(e.target.checked)}
+                  className="rounded border-slate-300 text-indigo-600 focus:ring-indigo-500"
+                />
+                {tr('Từ điển phát âm', 'Lexicon')}
+              </label>
+
+              <label
+                className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs font-medium cursor-pointer select-none border transition ${
+                  liveStream
+                    ? 'bg-amber-50 dark:bg-amber-500/15 border-amber-300 dark:border-amber-500/40 text-amber-700 dark:text-amber-300'
+                    : 'border-slate-200 dark:border-slate-700 text-slate-500'
+                }`}
+              >
+                <input
+                  type="checkbox"
+                  checked={liveStream}
+                  onChange={(e) => setLiveStream(e.target.checked)}
+                  className="rounded accent-amber-500"
+                />
+                <Zap className="w-3.5 h-3.5" />
+                {tr('Live Stream (nghe ngay)', 'Live Stream')}
               </label>
             </div>
 
@@ -422,6 +523,19 @@ export const TtsView: React.FC<TtsViewProps> = ({
               )}
             </div>
           </div>
+
+          <AudioMasteringControls
+            mastering={mastering}
+            onMasteringChange={setMastering}
+            bgmId={bgmId}
+            onBgmIdChange={setBgmId}
+            bgmVolume={bgmVolume}
+            onBgmVolumeChange={setBgmVolume}
+            bgmDucking={bgmDucking}
+            onBgmDuckingChange={setBgmDucking}
+            compact
+            notify={notify}
+          />
 
           {(running || statusMsg) && (
             <div className="space-y-1.5 pt-1">

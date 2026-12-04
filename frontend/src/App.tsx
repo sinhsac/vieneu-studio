@@ -14,6 +14,7 @@ import {
   Sparkles,
   Sun,
   UserPlus,
+  Wrench,
   X,
 } from 'lucide-react';
 import {
@@ -32,6 +33,7 @@ import { AudiobookView } from './views/AudiobookView';
 import { DubbingView } from './views/DubbingView';
 import { VoiceLabView } from './views/VoiceLabView';
 import { DatasetView } from './views/DatasetView';
+import { ToolsView } from './views/ToolsView';
 import { HistoryView } from './views/HistoryView';
 
 interface Toast {
@@ -47,6 +49,7 @@ const NAV_ITEMS: { id: WorkspaceTab; labelVi: string; labelEn: string; descVi: s
   { id: 'dubbing', labelVi: 'SRT & Lồng tiếng Video', labelEn: 'SRT & Video Dubbing', descVi: 'Phụ đề & Ghép MP4', descEn: 'Subtitles & MP4 mux', icon: Film },
   { id: 'voicelab', labelVi: 'Voice Lab', labelEn: 'Voice Lab', descVi: 'Clone & Thư viện giọng', descEn: 'Voice cloning & library', icon: UserPlus },
   { id: 'dataset', labelVi: 'Dataset Fine-tune', labelEn: 'Fine-Tune Dataset', descVi: 'Cắt Audio & Chuẩn hoá LoRA', descEn: 'Pro Slicer & LoRA data', icon: Database },
+  { id: 'tools', labelVi: 'Công cụ Pro', labelEn: 'Studio Tools', descVi: 'Từ điển · Batch · API · ASR', descEn: 'Lexicon · Batch · API · ASR', icon: Wrench },
   { id: 'history', labelVi: 'Thư viện Audio', labelEn: 'Media Library', descVi: 'Lịch sử & Tải xuống', descEn: 'History & downloads', icon: History },
 ];
 
@@ -447,6 +450,15 @@ export default function App() {
           )}
           {tab === 'dataset' && (
             <DatasetView onTrackReady={setActiveTrack} notify={notify} />
+          )}
+          {tab === 'tools' && (
+            <ToolsView
+              voices={voices}
+              selectedVoice={selectedVoice}
+              onPlayTrack={setActiveTrack}
+              onRefreshHistory={fetchHistory}
+              notify={notify}
+            />
           )}
           {tab === 'history' && (
             <HistoryView

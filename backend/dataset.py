@@ -16,11 +16,12 @@ import time
 import uuid
 import zipfile
 from pathlib import Path
-from typing import Any, Dict, List, Optional
+from typing import Any, Dict, List, Optional, Tuple
 
 from backend.audio_ops import (
     analyze_audio,
     auto_split_audio,
+    clean_voice_audio,
     compute_waveform_peaks,
     convert_to_wav,
     detect_speech_segments,
@@ -371,7 +372,15 @@ class DatasetManager:
                     return out
         raise FileNotFoundError("Không tìm thấy clip.")
 
-    def process_clip(self, ds_id: str, clip_id: str, *, do_denoise: bool = False, do_trim: bool = False) -> Dict[str, Any]:
+    def process_clip(
+        self,
+        ds_id: str,
+        clip_id: str,
+        *,
+        do_denoise: bool = False,
+        do_trim: bool = False,
+        do_studio_clean: bool = False,
+    ) -> Dict[str, Any]:
         with self._lock:
             data = self._load_meta(ds_id)
             clip = next((c for c in data.get("clips") or [] if c["id"] == clip_id), None)
@@ -381,10 +390,18 @@ class DatasetManager:
             if not wav_path.is_file():
                 raise FileNotFoundError("Không tìm thấy file audio.")
 
-        if do_denoise:
-            self.engine.denoise_audio(wav_path, wav_path)
-        if do_trim:
-            trim_silence_wav(wav_path, wav_path, top_db=32, pad_ms=60)
+        if do_studio_clean:
+            tmp_clean = wav_path.with_suffix(".clean.wav")
+            try:
+                clean_voice_audio(wav_path, tmp_clean, strength="medium", trim_silence=do_trim, normalize=True)
+                shutil.move(str(tmp_clean), str(wav_path))
+            finally:
+                tmp_clean.unlink(missing_ok=True)
+        else:
+            if do_denoise:
+                self.engine.denoise_audio(wav_path, wav_path)
+            if do_trim:
+                trim_silence_wav(wav_path, wav_path, top_db=32, pad_ms=60)
 
         metrics = analyze_audio(wav_path)
         peaks = compute_waveform_peaks(wav_path, bars=64)
@@ -393,7 +410,7 @@ class DatasetManager:
             data = self._load_meta(ds_id)
             for c in data.get("clips") or []:
                 if c["id"] == clip_id:
-                    if do_denoise:
+                    if do_denoise or do_studio_clean:
                         c["denoised"] = True
                     if do_trim:
                         c["trimmed"] = True
@@ -526,6 +543,17 @@ class DatasetManager:
     def resolve_source_audio(self, ds_id: str, filename: str) -> Optional[Path]:
         p = self._ds_dir(ds_id) / "sources" / Path(filename).name
         return p if p.is_file() else None
+
+    def get_source_info(self, ds_id: str, source_id: str) -> Tuple[Dict[str, Any], Path]:
+        with self._lock:
+            data = self._load_meta(ds_id)
+            src = next((s for s in data.get("sources") or [] if s["id"] == source_id), None)
+            if not src:
+                raise FileNotFoundError("Không tìm thấy file nguồn.")
+            p = self._ds_dir(ds_id) / "sources" / src["file_name"]
+            if not p.is_file():
+                raise FileNotFoundError("Không tìm thấy file audio nguồn.")
+            return dict(src), p
 
     def add_source_audio(
         self,

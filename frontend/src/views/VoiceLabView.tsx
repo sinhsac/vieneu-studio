@@ -113,6 +113,30 @@ export const VoiceLabView: React.FC<VoiceLabViewProps> = ({
     }
   };
 
+  const handleStudioClean = async () => {
+    if (!origRef) return;
+    setDenoising(true);
+    try {
+      const res = await apiJson<RefClip>('/api/voices/clean-ref', {
+        method: 'POST',
+        body: JSON.stringify({ ref_id: origRef.ref_id, strength: 'medium', trim_silence: true, normalize: true }),
+      });
+      setCleanRef(res);
+      setUseClean(true);
+      notify(
+        tr(
+          'Đã làm sạch mẫu giọng bằng Studio Cleaner (lọc ồn + cắt lặng + chuẩn hoá -16 LUFS)!',
+          'Studio Voice Cleaner applied (denoise + trim silence + -16 LUFS)! Compare Original vs Cleaned.'
+        ),
+        'success'
+      );
+    } catch (err: any) {
+      notify(err.message, 'error');
+    } finally {
+      setDenoising(false);
+    }
+  };
+
   const handleTestClone = async () => {
     if (!activeRef) {
       notify(tr('Hãy tải lên hoặc thu âm mẫu trước.', 'Please upload or record a reference sample first.'), 'error');
@@ -300,6 +324,17 @@ export const VoiceLabView: React.FC<VoiceLabViewProps> = ({
                   >
                     {denoising ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Wand2 className="w-3.5 h-3.5" />}
                     {tr('Lọc nhiễu AI (ONNX)', 'AI Denoise (ONNX)')}
+                  </button>
+
+                  <button
+                    type="button"
+                    disabled={denoising}
+                    onClick={handleStudioClean}
+                    title={tr('Lọc tiếng quạt/ồn nền + cắt khoảng lặng + chuẩn hoá âm lượng bằng FFmpeg', 'FFmpeg spectral denoise + silence trim + loudness leveling')}
+                    className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold bg-sky-50 text-sky-700 hover:bg-sky-100 dark:bg-sky-500/15 dark:text-sky-300"
+                  >
+                    {denoising ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Sparkles className="w-3.5 h-3.5" />}
+                    {tr('Voice Cleaner (Studio)', 'Studio Voice Cleaner')}
                   </button>
 
                   {cleanRef && (

@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "vieneu-studio"
-version = "1.0.0"
+version = "1.1.0"
 description = "Modern Vietnamese AI Voice Studio (Web UI + Pro Fine-tune Audio Slicer + OpenAI TTS API) powered by VieNeu-TTS"
 readme = "README.md"
 license = { file = "LICENSE" }
