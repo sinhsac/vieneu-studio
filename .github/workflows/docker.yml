@@ -135,5 +135,7 @@ jobs:
           push: ${{ github.event_name != 'pull_request' }}
           tags: ${{ steps.meta.outputs.tags }}
           labels: ${{ steps.meta.outputs.labels }}
-          cache-from: type=gha,scope=studio-${{ matrix.variant }}
-          cache-to: type=gha,scope=studio-${{ matrix.variant }},mode=max
+          # Use GHCR inline registry cache instead of type=gha to avoid slow/hanging
+          # multi-GB PyTorch/CUDA uploads to GitHub Actions Cache (10 GB quota).
+          cache-from: type=registry,ref=${{ steps.repo.outputs.image }}:${{ matrix.variant }}
+          cache-to: ${{ github.event_name != 'pull_request' && 'type=inline' || '' }}

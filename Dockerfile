@@ -47,7 +47,8 @@ RUN useradd --create-home --uid 1000 app \
 WORKDIR /workspace
 
 COPY --chown=app:app pyproject.toml uv.lock ./
-RUN uv sync --frozen --no-dev --no-install-project --no-build
+RUN uv sync --frozen --no-dev --no-install-project --no-build --no-cache \
+    && rm -rf /root/.cache
 
 COPY --chown=app:app backend/ backend/
 COPY --chown=app:app examples/ examples/
@@ -64,8 +65,10 @@ CMD ["python", "-m", "backend.server", "--host", "0.0.0.0", "--port", "8765"]
 # ==============================================================================
 # Stage 2B: NVIDIA CUDA 12.8 GPU image (PyTorch v3 Turbo acceleration)
 #   docker build --target gpu -t vieneu-studio:gpu .
+#   Uses -base (~100 MB) instead of -runtime (~1.2 GB) because PyTorch cu128
+#   wheels already bundle nvidia-cuda-runtime, cuBLAS, cuDNN, NCCL, etc.
 # ==============================================================================
-FROM nvidia/cuda:12.8.0-runtime-ubuntu24.04 AS gpu
+FROM nvidia/cuda:12.8.0-base-ubuntu24.04 AS gpu
 
 LABEL org.opencontainers.image.title="VieNeu Studio (GPU)" \
       org.opencontainers.image.description="Modern Vietnamese AI Voice Studio + Pro Audio Slicer + OpenAI TTS API (CUDA 12.8 GPU)" \
@@ -104,7 +107,8 @@ RUN (id -u app >/dev/null 2>&1 || useradd --create-home --uid 1001 app) \
 WORKDIR /workspace
 
 COPY --chown=app:app pyproject.toml uv.lock ./
-RUN uv sync --frozen --no-dev --extra cuda --no-install-project --no-build
+RUN uv sync --frozen --no-dev --extra cuda --no-install-project --no-build --no-cache \
+    && rm -rf /root/.cache
 
 COPY --chown=app:app backend/ backend/
 COPY --chown=app:app examples/ examples/
